@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import industrialPharmaHeroImg from '../../assets/images/industrial_pharma_hero_1797616956013.jpg';
 import {
   ArrowRight,
   Award,
@@ -356,7 +357,7 @@ export const IndustrialPharmacyHubView: React.FC = () => {
 
               <div className="lg:col-span-6 min-h-[240px] lg:min-h-[300px] bg-slate-900">
                 <img
-                  src="/src/assets/images/industrial_pharma_hero_1797616956013.jpg"
+                  src={industrialPharmaHeroImg}
                   alt="Cleanroom rotary tablet press and fluid bed granulator in a modern pharmaceutical manufacturing suite"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"

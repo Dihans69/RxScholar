@@ -22,6 +22,7 @@ const firebaseAuthPatchPlugin = (): Plugin => ({
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [firebaseAuthPatchPlugin(), react(), tailwindcss()],
     resolve: {
       alias: {

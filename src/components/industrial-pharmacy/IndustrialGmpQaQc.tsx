@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import industrialQcLabImg from '../../assets/images/industrial_qc_lab_1797616954940.jpg';
 import {
   Calculator,
   CheckSquare,
@@ -497,7 +498,7 @@ export const IndustrialQcLabSection: React.FC<{
         </div>
         <div className="lg:col-span-5 h-48 lg:h-full min-h-[180px] bg-slate-100 dark:bg-slate-800">
           <img
-            src="/src/assets/images/industrial_qc_lab_1797616954940.jpg"
+            src={industrialQcLabImg}
             alt="Pharmaceutical quality control laboratory bench with HPLC, UV-Vis spectrophotometer, dissolution tester, and analytical balance"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"

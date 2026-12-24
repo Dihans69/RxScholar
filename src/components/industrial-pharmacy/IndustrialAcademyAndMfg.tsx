@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import industrialOsdWorkflowImg from '../../assets/images/industrial_osd_workflow_1797616955050.jpg';
 import {
   Bookmark,
   BookOpen,
@@ -391,7 +392,7 @@ export const IndustrialManufacturingSection: React.FC<MfgProps> = ({
         </div>
         <div className="lg:col-span-5 h-52 lg:h-full min-h-[200px] bg-slate-100 dark:bg-slate-800">
           <img
-            src="/src/assets/images/industrial_osd_workflow_1797616955050.jpg"
+            src={industrialOsdWorkflowImg}
             alt="Educational isometric diagram of an oral solid dosage pharmaceutical manufacturing line"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
