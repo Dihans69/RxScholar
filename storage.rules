@@ -1,0 +1,221 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        request.auth.token.superAdmin == true
+      );
+    }
+
+    function isValidFileSize(maxMb) {
+      return request.resource != null && request.resource.size <= maxMb * 1024 * 1024;
+    }
+
+    function isSafeImageType() {
+      return request.resource != null &&
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+    }
+
+    function isSafeDocumentType() {
+      return request.resource != null && (
+        request.resource.contentType.matches('application/pdf') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp)')
+      );
+    }
+
+    // User private profile assets & study uploads
+    match /users/{uid}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(10) &&
+        isSafeDocumentType();
+    }
+
+    // User avatar images (authenticated read, owner write)
+    match /avatars/{uid}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(3) &&
+        isSafeImageType();
+    }
+
+    // Published educational attachments (readable by signed-in or public if enabled, managed strictly by admins)
+    match /educationalContent/{contentId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize(25) && isSafeDocumentType();
+    }
+
+    // Research papers & administrative exports (admin-only write; research attachments readable when signed in or admin)
+    match /researchPapers/{paperId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidFileSize(30) && isSafeDocumentType();
+    }
+
+    function isSafeWritingStudioFile() {
+      return request.resource != null && (
+        request.resource.contentType.matches('application/pdf') ||
+        request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document') ||
+        request.resource.contentType.matches('text/(plain|markdown|csv|html)') ||
+        request.resource.contentType.matches('application/(x-research-info-systems|x-bibtex|octet-stream)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)')
+      );
+    }
+
+    // Writing Studio user attachments, imported manuscripts, figures, and exported copies
+    match /writingStudio/{uid}/{docId}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(20) &&
+        isSafeWritingStudioFile();
+    }
+
+    function isSafePresentationAsset() {
+      return request.resource != null && (
+        request.resource.contentType.matches('model/(gltf-binary|gltf\\+json|obj|stl)') ||
+        request.resource.contentType.matches('application/(octet-stream|pdf|vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif|svg\\+xml)') ||
+        request.resource.contentType.matches('video/(webm|mp4)') ||
+        request.resource.contentType.matches('text/(plain|csv|html)')
+      );
+    }
+
+    // User private presentations, PPTX imports/exports, 3D model uploads, and recorded WebM exports
+    match /presentations/{uid}/{presentationId}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(50) &&
+        isSafePresentationAsset();
+    }
+
+    // Curated Presentation 3D Model Library (read for signed-in users, admin write)
+    match /presentation3DLibrary/{modelId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidFileSize(50) && isSafePresentationAsset();
+    }
+
+    function isSafe3DEquipmentAsset() {
+      return request.resource != null && (
+        request.resource.contentType.matches('model/(gltf-binary|gltf\\+json|obj|stl)') ||
+        request.resource.contentType.matches('application/(octet-stream|json)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|svg\\+xml)')
+      );
+    }
+
+    // 3D Pharmaceutical Equipment Lab Models & Media (Admin write, authenticated/public read)
+    match /equipment3DModels/{modelId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize(50) && isSafe3DEquipmentAsset();
+    }
+
+    match /equipmentMedia/{equipmentId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize(20) && isSafeImageType();
+    }
+
+    function isSafeAcademyAsset() {
+      return request.resource != null && (
+        request.resource.contentType.matches('application/(pdf|json|octet-stream)') ||
+        request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|presentationml\\.presentation)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|svg\\+xml)') ||
+        request.resource.contentType.matches('text/(plain|markdown|csv)')
+      );
+    }
+
+    // Research Academy course assets & resources (admin write, signed-in/public read)
+    match /academyAssets/{courseId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize(30) && isSafeAcademyAsset();
+    }
+
+    match /academyResources/{resourceId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidFileSize(25) && isSafeAcademyAsset();
+    }
+
+    // Student private assignment/project uploads
+    match /academySubmissions/{uid}/{assignmentId}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(20) &&
+        isSafeAcademyAsset();
+    }
+
+    function isSafeResearchDrugLabFile() {
+      return request.resource != null && (
+        request.resource.contentType.matches('text/(plain|csv|tab-separated-values|markdown)') ||
+        request.resource.contentType.matches('application/(json|pdf|octet-stream|zip)') ||
+        request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)') ||
+        request.resource.contentType.matches('chemical/.*') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|svg\\+xml)')
+      );
+    }
+
+    // Research Lab private project attachments, datasets, and exports
+    match /researchLabUploads/{uid}/{projectId}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(25) &&
+        isSafeResearchDrugLabFile();
+    }
+
+    // Drug Lab private docking structures, PDB/SDF/MOL2 inputs
+    match /drugLabStructures/{uid}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(25) &&
+        isSafeResearchDrugLabFile();
+    }
+
+    function isSafePVAttachmentFile() {
+      return request.resource != null && (
+        request.resource.contentType.matches('application/pdf') ||
+        request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document') ||
+        request.resource.contentType.matches('text/(plain|csv)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp)')
+      );
+    }
+
+    // Pharmacovigilance ADR supporting medical documents & product defect photos (strict owner/admin access)
+    match /pvAttachments/{uid}/{reportId}/{allPaths=**} {
+      allow read: if (isAuthenticated() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAuthenticated() &&
+        request.auth.uid == uid &&
+        isValidFileSize(15) &&
+        isSafePVAttachmentFile();
+    }
+
+    function isSafeIndustrialAsset() {
+      return request.resource != null && (
+        request.resource.contentType.matches('application/(pdf|json|octet-stream)') ||
+        request.resource.contentType.matches('application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|presentationml\\.presentation|spreadsheetml\\.sheet)') ||
+        request.resource.contentType.matches('model/(gltf-binary|gltf\\+json)') ||
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|svg\\+xml)') ||
+        request.resource.contentType.matches('text/(plain|csv|markdown)')
+      );
+    }
+
+    // Industrial Pharmacy Hub published assets (admin write, public read)
+    match /industrialAssets/{assetId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidFileSize(30) && isSafeIndustrialAsset();
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

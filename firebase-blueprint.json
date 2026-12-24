@@ -1,0 +1,6790 @@
+{
+  "entities": {
+    "User": {
+      "collection": "users",
+      "fields": {
+        "uid": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "photoURL": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "accountStatus": {
+          "type": "string"
+        },
+        "membership": {
+          "type": "object"
+        },
+        "preferences": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        },
+        "lastLoginAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AdminProfile": {
+      "collection": "adminProfiles",
+      "fields": {
+        "uid": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "adminRole": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "lastLoginAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EducationalContent": {
+      "collection": "educationalContent",
+      "fields": {
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "subcategory": {
+          "type": "string"
+        },
+        "educationLevels": {
+          "type": "array"
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        },
+        "publishedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchPaper": {
+      "collection": "researchPapers",
+      "fields": {
+        "paperId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "abstract": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array"
+        },
+        "journal": {
+          "type": "string"
+        },
+        "doi": {
+          "type": "string"
+        },
+        "normalizedDoi": {
+          "type": "string"
+        },
+        "pmid": {
+          "type": "string"
+        },
+        "pmcId": {
+          "type": "string"
+        },
+        "publicationDate": {
+          "type": "string"
+        },
+        "publicationYear": {
+          "type": "number"
+        },
+        "receivedAt": {
+          "type": "timestamp"
+        },
+        "indexedAt": {
+          "type": "timestamp"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceURL": {
+          "type": "string"
+        },
+        "fullTextUrl": {
+          "type": "string"
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "meshTerms": {
+          "type": "array"
+        },
+        "articleTypes": {
+          "type": "array"
+        },
+        "researchArea": {
+          "type": "string"
+        },
+        "topicIds": {
+          "type": "array"
+        },
+        "relatedPmids": {
+          "type": "array"
+        },
+        "accessType": {
+          "type": "string"
+        },
+        "fullTextAvailability": {
+          "type": "string"
+        },
+        "retrievalStatus": {
+          "type": "string"
+        },
+        "publicationStatus": {
+          "type": "string"
+        },
+        "aiSummary": {
+          "type": "object"
+        },
+        "verificationStatus": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchTopic": {
+      "collection": "researchTopics",
+      "fields": {
+        "topicName": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "researchCategory": {
+          "type": "string"
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "searchQuery": {
+          "type": "string"
+        },
+        "pubmedQuery": {
+          "type": "string"
+        },
+        "updateFrequency": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "autoDiscoveryEnabled": {
+          "type": "boolean"
+        },
+        "dateWindowDays": {
+          "type": "number"
+        },
+        "overlapHours": {
+          "type": "number"
+        },
+        "maxResultsPerRun": {
+          "type": "number"
+        },
+        "sortBy": {
+          "type": "string"
+        },
+        "lastCheckedAt": {
+          "type": "timestamp"
+        },
+        "lastUpdatedAt": {
+          "type": "timestamp"
+        },
+        "lastSearchAt": {
+          "type": "timestamp"
+        },
+        "lastSuccessfulImportAt": {
+          "type": "timestamp"
+        },
+        "importedCount": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchUpdate": {
+      "collection": "researchUpdates",
+      "fields": {
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "paperId": {
+          "type": "string"
+        },
+        "topicId": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceURL": {
+          "type": "string"
+        },
+        "publicationDate": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "reviewedAt": {
+          "type": "timestamp"
+        },
+        "reviewedBy": {
+          "type": "string"
+        }
+      }
+    },
+    "SourceRegistry": {
+      "collection": "sourceRegistry",
+      "fields": {
+        "name": {
+          "type": "string"
+        },
+        "sourceType": {
+          "type": "string"
+        },
+        "baseURL": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "requiresAPIKey": {
+          "type": "boolean"
+        },
+        "lastSuccessfulCheck": {
+          "type": "timestamp"
+        },
+        "lastFailedCheck": {
+          "type": "timestamp"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchJob": {
+      "collection": "researchJobs",
+      "fields": {
+        "jobId": {
+          "type": "string"
+        },
+        "jobType": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "topicId": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "timestamp"
+        },
+        "completedAt": {
+          "type": "timestamp"
+        },
+        "totalItems": {
+          "type": "number"
+        },
+        "processedItems": {
+          "type": "number"
+        },
+        "failedItems": {
+          "type": "number"
+        },
+        "papersDiscovered": {
+          "type": "number"
+        },
+        "papersImported": {
+          "type": "number"
+        },
+        "papersSkippedDuplicates": {
+          "type": "number"
+        },
+        "failedRecords": {
+          "type": "number"
+        },
+        "retryCount": {
+          "type": "number"
+        },
+        "errorDetails": {
+          "type": "array"
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ContentReview": {
+      "collection": "contentReviews",
+      "fields": {
+        "contentId": {
+          "type": "string"
+        },
+        "contentCollection": {
+          "type": "string"
+        },
+        "submittedBy": {
+          "type": "string"
+        },
+        "reviewerId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "comments": {
+          "type": "string"
+        },
+        "submittedAt": {
+          "type": "timestamp"
+        },
+        "reviewedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ContentVersion": {
+      "collection": "contentVersions",
+      "fields": {
+        "contentId": {
+          "type": "string"
+        },
+        "collectionName": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "previousContent": {
+          "type": "object"
+        },
+        "changedBy": {
+          "type": "string"
+        },
+        "changeSummary": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AdminAuditLog": {
+      "collection": "adminAuditLogs",
+      "fields": {
+        "actorUid": {
+          "type": "string"
+        },
+        "actorEmail": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "targetCollection": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        },
+        "result": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AppSettings": {
+      "collection": "appSettings",
+      "fields": {
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "registrationEnabled": {
+          "type": "boolean"
+        },
+        "publicContentEnabled": {
+          "type": "boolean"
+        },
+        "featureFlags": {
+          "type": "object"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "MembershipPlan": {
+      "collection": "membershipPlans",
+      "fields": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "durationDays": {
+          "type": "number"
+        },
+        "features": {
+          "type": "array"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "Note": {
+      "collection": "notes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subjectId": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "isPublished": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MCQ": {
+      "collection": "mcqs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "subjectId": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        }
+      }
+    },
+    "AdCampaign": {
+      "collection": "adCampaigns",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "placements": {
+          "type": "array"
+        }
+      }
+    },
+    "AdSettings": {
+      "collection": "adSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "masterEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "IntegrationConfig": {
+      "collection": "integrationConfigs",
+      "fields": {
+        "integrationId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "connectionStatus": {
+          "type": "string"
+        },
+        "publicConfig": {
+          "type": "object"
+        },
+        "secretReferences": {
+          "type": "object"
+        },
+        "maskedSecrets": {
+          "type": "object"
+        },
+        "requiredFields": {
+          "type": "array"
+        },
+        "lastTestedAt": {
+          "type": "timestamp"
+        },
+        "lastSuccessfulConnection": {
+          "type": "timestamp"
+        },
+        "lastFailedConnection": {
+          "type": "timestamp"
+        },
+        "lastErrorCode": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "IntegrationSecret": {
+      "collection": "integrationSecrets",
+      "fields": {
+        "integrationId": {
+          "type": "string"
+        },
+        "storageMode": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIConfiguration": {
+      "collection": "aiConfigurations",
+      "fields": {
+        "configId": {
+          "type": "string"
+        },
+        "aiEnabled": {
+          "type": "boolean"
+        },
+        "activeModel": {
+          "type": "string"
+        },
+        "fallbackModel": {
+          "type": "string"
+        },
+        "models": {
+          "type": "array"
+        },
+        "featureModels": {
+          "type": "object"
+        },
+        "enabledFeatures": {
+          "type": "object"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "contentDefaults": {
+          "type": "object"
+        },
+        "policies": {
+          "type": "object"
+        },
+        "quotas": {
+          "type": "object"
+        },
+        "schedules": {
+          "type": "object"
+        },
+        "version": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIPromptTemplate": {
+      "collection": "aiPromptTemplates",
+      "fields": {
+        "promptId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "systemInstruction": {
+          "type": "string"
+        },
+        "userPromptTemplate": {
+          "type": "string"
+        },
+        "variables": {
+          "type": "array"
+        },
+        "outputFormat": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "isDefaultForFeature": {
+          "type": "boolean"
+        },
+        "currentVersion": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIPromptVersion": {
+      "collection": "aiPromptVersions",
+      "fields": {
+        "versionId": {
+          "type": "string"
+        },
+        "promptId": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "systemInstruction": {
+          "type": "string"
+        },
+        "userPromptTemplate": {
+          "type": "string"
+        },
+        "changeNote": {
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "OutputTemplate": {
+      "collection": "outputTemplates",
+      "fields": {
+        "templateId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIGenerationJob": {
+      "collection": "aiGenerationJobs",
+      "fields": {
+        "jobId": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "requestedBy": {
+          "type": "string"
+        },
+        "totalItems": {
+          "type": "number"
+        },
+        "processedItems": {
+          "type": "number"
+        },
+        "failedItems": {
+          "type": "number"
+        },
+        "resultIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIGeneratedContent": {
+      "collection": "aiGeneratedContent",
+      "fields": {
+        "contentId": {
+          "type": "string"
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "educationLevel": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publicationStatus": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array"
+        },
+        "diagramSpecs": {
+          "type": "array"
+        },
+        "modelUsed": {
+          "type": "string"
+        },
+        "promptVersion": {
+          "type": "number"
+        },
+        "version": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchAnalysis": {
+      "collection": "researchAnalysis",
+      "fields": {
+        "analysisId": {
+          "type": "string"
+        },
+        "paperId": {
+          "type": "string"
+        },
+        "pmid": {
+          "type": "string"
+        },
+        "sourceBasis": {
+          "type": "string"
+        },
+        "evidenceStrength": {
+          "type": "string"
+        },
+        "publicationStatus": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array"
+        },
+        "modelUsed": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchGapReport": {
+      "collection": "researchGapReports",
+      "fields": {
+        "reportId": {
+          "type": "string"
+        },
+        "topicOrCategory": {
+          "type": "string"
+        },
+        "paperIds": {
+          "type": "array"
+        },
+        "citations": {
+          "type": "array"
+        },
+        "modelUsed": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIUsageLog": {
+      "collection": "aiUsageLogs",
+      "fields": {
+        "logId": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "requestedModel": {
+          "type": "string"
+        },
+        "executedModel": {
+          "type": "string"
+        },
+        "fallbackUsed": {
+          "type": "boolean"
+        },
+        "inputTokens": {
+          "type": "number"
+        },
+        "outputTokens": {
+          "type": "number"
+        },
+        "totalTokens": {
+          "type": "number"
+        },
+        "estimatedCostUsd": {
+          "type": "number"
+        },
+        "latencyMs": {
+          "type": "number"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingDocument": {
+      "collection": "writingDocuments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "docType": {
+          "type": "string"
+        },
+        "docCategory": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "citationStyle": {
+          "type": "string"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "references": {
+          "type": "array"
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "isDeleted": {
+          "type": "boolean"
+        },
+        "revisionNumber": {
+          "type": "number"
+        },
+        "collaboratorIds": {
+          "type": "array"
+        },
+        "editorIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingVersion": {
+      "collection": "writingDocuments/{docId}/versions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "revisionNumber": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "snapshotType": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingComment": {
+      "collection": "writingDocuments/{docId}/comments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "authorId": {
+          "type": "string"
+        },
+        "sectionId": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingReference": {
+      "collection": "writingReferences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "doi": {
+          "type": "string"
+        },
+        "pmid": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array"
+        },
+        "year": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingDocumentType": {
+      "collection": "writingDocumentTypes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        }
+      }
+    },
+    "WritingTemplate": {
+      "collection": "writingTemplates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "documentType": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingPromptTemplate": {
+      "collection": "writingPromptTemplates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "toolKey": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "currentVersion": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingSettings": {
+      "collection": "writingSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "studioEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingUsageLog": {
+      "collection": "writingUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "toolKey": {
+          "type": "string"
+        },
+        "executedModel": {
+          "type": "string"
+        },
+        "totalTokens": {
+          "type": "number"
+        },
+        "estimatedCostUsd": {
+          "type": "number"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "WritingShareLink": {
+      "collection": "writingShareLinks",
+      "fields": {
+        "token": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "permission": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyNote": {
+      "collection": "pharmacyNotes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "originType": {
+          "type": "string"
+        },
+        "publicationStatus": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "academicLevel": {
+          "type": "string"
+        },
+        "subjectName": {
+          "type": "string"
+        },
+        "topicName": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyNoteVersion": {
+      "collection": "pharmacyNotes/{noteId}/versions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "noteId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyPersonalAnnotation": {
+      "collection": "pharmacyNotes/{noteId}/annotations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "noteId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyUserSyllabus": {
+      "collection": "pharmacyUserSyllabi",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "courseName": {
+          "type": "string"
+        },
+        "academicLevel": {
+          "type": "string"
+        },
+        "isApprovedPublicTemplate": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyQuiz": {
+      "collection": "pharmacyQuizzes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "topicName": {
+          "type": "string"
+        },
+        "subjectName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyQuizAttempt": {
+      "collection": "pharmacyQuizAttempts",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "quizId": {
+          "type": "string"
+        },
+        "scorePercent": {
+          "type": "number"
+        },
+        "completedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyFlashcard": {
+      "collection": "pharmacyFlashcards",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "topicName": {
+          "type": "string"
+        },
+        "nextReviewDate": {
+          "type": "timestamp"
+        },
+        "easeFactor": {
+          "type": "number"
+        },
+        "intervalDays": {
+          "type": "number"
+        }
+      }
+    },
+    "PharmacyLearningProgress": {
+      "collection": "pharmacyLearningProgress",
+      "fields": {
+        "ownerId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyAIJob": {
+      "collection": "pharmacyAIJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacySyllabusCatalog": {
+      "collection": "pharmacySyllabusCatalog",
+      "fields": {
+        "courses": {
+          "type": "array"
+        },
+        "subjects": {
+          "type": "array"
+        },
+        "units": {
+          "type": "array"
+        }
+      }
+    },
+    "PharmacyNoteTemplate": {
+      "collection": "pharmacyNoteTemplates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "noteType": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PharmacyPromptTemplate": {
+      "collection": "pharmacyPromptTemplates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "featureKey": {
+          "type": "string"
+        },
+        "currentVersion": {
+          "type": "number"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PharmacyPromptVersion": {
+      "collection": "pharmacyPromptVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "promptId": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        }
+      }
+    },
+    "PharmacyAISettings": {
+      "collection": "pharmacyAISettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "featureEnabled": {
+          "type": "boolean"
+        },
+        "activeModel": {
+          "type": "string"
+        }
+      }
+    },
+    "PharmacySource": {
+      "collection": "pharmacySources",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "number"
+        }
+      }
+    },
+    "PharmacyMembershipLimit": {
+      "collection": "pharmacyMembershipLimits",
+      "fields": {
+        "planId": {
+          "type": "string"
+        },
+        "dailyNoteGenerations": {
+          "type": "number"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PharmacyUsageLog": {
+      "collection": "pharmacyUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "totalTokens": {
+          "type": "number"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmacyNoteReport": {
+      "collection": "pharmacyNoteReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "noteId": {
+          "type": "string"
+        },
+        "reporterId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "AIDetectorConfiguration": {
+      "collection": "aiDetectorConfigurations",
+      "fields": {
+        "supportedFileTypes": {
+          "type": "array"
+        },
+        "maxFileSizeBytes": {
+          "type": "number"
+        },
+        "minWordCount": {
+          "type": "number"
+        },
+        "maxTextLengthWords": {
+          "type": "number"
+        },
+        "isDetectorActive": {
+          "type": "boolean"
+        },
+        "privacyRetentionDays": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIDetectorProvider": {
+      "collection": "aiDetectorProviders",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "integrationId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "providerType": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "isCalibrated": {
+          "type": "boolean"
+        },
+        "connectionStatus": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIDetectorJob": {
+      "collection": "aiDetectorJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "documentName": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "reportId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "completedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIDetectorReport": {
+      "collection": "aiDetectorReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "documentName": {
+          "type": "string"
+        },
+        "inputSource": {
+          "type": "string"
+        },
+        "analysisMode": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "hasCalibratedExternalProvider": {
+          "type": "boolean"
+        },
+        "rawTextRetained": {
+          "type": "boolean"
+        },
+        "analyzedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIDetectorUsageLog": {
+      "collection": "aiDetectorUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "wordCount": {
+          "type": "number"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AIDetectorAuditLog": {
+      "collection": "aiDetectorAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "targetType": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "Presentation": {
+      "collection": "presentations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "visualMode": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationSlide": {
+      "collection": "presentationSlides",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "presentationId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "slideNumber": {
+          "type": "number"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "PresentationTemplate": {
+      "collection": "presentationTemplates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PresentationVersion": {
+      "collection": "presentationVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "presentationId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationAsset": {
+      "collection": "presentationAssets",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "presentationId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "assetType": {
+          "type": "string"
+        },
+        "storagePath": {
+          "type": "string"
+        }
+      }
+    },
+    "PresentationJob": {
+      "collection": "presentationJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "requestedModel": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationExport": {
+      "collection": "presentationExports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "presentationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "exportedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationAnimation": {
+      "collection": "presentationAnimations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "presentationId": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "slideId": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        }
+      }
+    },
+    "Presentation3DModel": {
+      "collection": "presentation3DModels",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "uploadedBy": {
+          "type": "string"
+        },
+        "isApproved": {
+          "type": "boolean"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PresentationUsageLog": {
+      "collection": "presentationUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "totalTokens": {
+          "type": "number"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationSettings": {
+      "collection": "presentationSettings",
+      "fields": {
+        "featureEnabled": {
+          "type": "boolean"
+        },
+        "defaultModel": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PresentationAuditLog": {
+      "collection": "presentationAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentCategory": {
+      "collection": "equipmentCategories",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "badge": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        }
+      }
+    },
+    "EquipmentModel": {
+      "collection": "equipmentModels",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "modelType": {
+          "type": "string"
+        },
+        "modelFormat": {
+          "type": "string"
+        },
+        "customModelUrl": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        },
+        "isApproved": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentComponent": {
+      "collection": "equipmentComponents",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "nodeName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "material": {
+          "type": "string"
+        },
+        "materialId": {
+          "type": "string"
+        },
+        "workingPrinciple": {
+          "type": "string"
+        },
+        "isPharmaContact": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EquipmentMaterial": {
+      "collection": "equipmentMaterials",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "pharmaContactCompliance": {
+          "type": "string"
+        }
+      }
+    },
+    "EquipmentAnimation": {
+      "collection": "equipmentAnimations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "stageNumber": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        },
+        "mechanism": {
+          "type": "string"
+        },
+        "durationSeconds": {
+          "type": "number"
+        }
+      }
+    },
+    "EquipmentLearningModule": {
+      "collection": "equipmentLearningModules",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EquipmentPracticalLesson": {
+      "collection": "equipmentPracticalLessons",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "apparatusId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "pharmacopoeiaGuideline": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EquipmentQuiz": {
+      "collection": "equipmentQuizzes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "correctIndex": {
+          "type": "number"
+        }
+      }
+    },
+    "EquipmentReference": {
+      "collection": "equipmentReferences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "organizationOrAuthor": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "EquipmentProgress": {
+      "collection": "equipmentProgress",
+      "fields": {
+        "userId": {
+          "type": "string"
+        },
+        "viewedEquipmentIds": {
+          "type": "array"
+        },
+        "completedEquipmentIds": {
+          "type": "array"
+        },
+        "inspectedComponentKeys": {
+          "type": "array"
+        },
+        "practicalRunsCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentFavorite": {
+      "collection": "equipmentFavorites",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "equipmentName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentUsageLog": {
+      "collection": "equipmentUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "equipmentId": {
+          "type": "string"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentSettings": {
+      "collection": "equipmentSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "labEnabled": {
+          "type": "boolean"
+        },
+        "aiAssistantEnabled": {
+          "type": "boolean"
+        },
+        "defaultAcademicLevel": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "EquipmentAuditLog": {
+      "collection": "equipmentAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "targetType": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyCategory": {
+      "collection": "academyCategories",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        }
+      }
+    },
+    "AcademyCourse": {
+      "collection": "academyCourses",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "requiredTier": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "certificateEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyModule": {
+      "collection": "academyModules",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "order": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "AcademyLesson": {
+      "collection": "academyLessons",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "moduleId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AcademyResource": {
+      "collection": "academyResources",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AcademyRoadmap": {
+      "collection": "academyRoadmaps",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "researchType": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyRoadmapStep": {
+      "collection": "academyRoadmapSteps",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "stepNumber": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string"
+        }
+      }
+    },
+    "AcademyAssignment": {
+      "collection": "academyAssignments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "submittedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyAssessment": {
+      "collection": "academyAssessments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "submittedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyQuestion": {
+      "collection": "academyQuestions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "AcademyEnrollment": {
+      "collection": "academyEnrollments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "enrolledAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyProgress": {
+      "collection": "academyProgress",
+      "fields": {
+        "userId": {
+          "type": "string"
+        },
+        "completedLessonIds": {
+          "type": "array"
+        },
+        "viewedLessonIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyBookmark": {
+      "collection": "academyBookmarks",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "itemType": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "AcademyNote": {
+      "collection": "academyNotes",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "lessonId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyProject": {
+      "collection": "academyProjects",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "discipline": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyCertificate": {
+      "collection": "academyCertificates",
+      "fields": {
+        "certificateId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "assessmentScorePercent": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyCertificateVerification": {
+      "collection": "academyCertificateVerifications",
+      "fields": {
+        "certificateId": {
+          "type": "string"
+        },
+        "recipientName": {
+          "type": "string"
+        },
+        "courseTitle": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyAIJob": {
+      "collection": "academyAIJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "draftType": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyAIConversation": {
+      "collection": "academyAIConversations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyAIUsageLog": {
+      "collection": "academyAIUsageLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "modelUsed": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademySettings": {
+      "collection": "academySettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "academyEnabled": {
+          "type": "boolean"
+        },
+        "aiMentorEnabled": {
+          "type": "boolean"
+        },
+        "certificatesEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "AcademyAuditLog": {
+      "collection": "academyAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchLabProject": {
+      "collection": "researchProjects",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "researchType": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchLiteratureCollection": {
+      "collection": "researchLiteratureCollections",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchQuestion": {
+      "collection": "researchQuestions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "framework": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        }
+      }
+    },
+    "ResearchExperimentalDesign": {
+      "collection": "researchExperimentalDesigns",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "ResearchFormulation": {
+      "collection": "researchFormulations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "dosageForm": {
+          "type": "string"
+        },
+        "apiName": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchAnalyticalMethod": {
+      "collection": "researchAnalyticalMethods",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "instrument": {
+          "type": "string"
+        },
+        "analyteName": {
+          "type": "string"
+        }
+      }
+    },
+    "ResearchDataset": {
+      "collection": "researchDatasets",
+      "fields": {
+        "datasetId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "fileFormat": {
+          "type": "string"
+        },
+        "rowCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchNotebookEntry": {
+      "collection": "researchNotebookEntries",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "experimentCode": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "versionNumber": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "DrugDiscoveryProject": {
+      "collection": "drugDiscoveryProjects",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "currentStage": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "DrugSavedCompound": {
+      "collection": "drugSavedCompounds",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "smiles": {
+          "type": "string"
+        },
+        "pubchemCid": {
+          "type": "number"
+        },
+        "fetchedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "DrugPKPDSimulation": {
+      "collection": "drugPkpdSimulations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ComputationalJob": {
+      "collection": "computationalJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "jobType": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchDataSource": {
+      "collection": "researchDataSources",
+      "fields": {
+        "sourceId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ResearchLabSettings": {
+      "collection": "researchLabSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "researchLabEnabled": {
+          "type": "boolean"
+        },
+        "drugLabEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ResearchAuditLog": {
+      "collection": "researchAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmaLabCategory": {
+      "collection": "pharmaLabCategories",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sectionId": {
+          "type": "string"
+        },
+        "order": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string"
+        },
+        "membershipTier": {
+          "type": "string"
+        }
+      }
+    },
+    "PharmaLabTopic": {
+      "collection": "pharmaLabTopics",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "categoryId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "membershipTier": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmaLabInstrument": {
+      "collection": "pharmaLabInstruments",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "abbreviation": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "linked3dEquipmentId": {
+          "type": "string"
+        },
+        "linkedLabKbId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "membershipTier": {
+          "type": "string"
+        }
+      }
+    },
+    "PharmaLabCalculator": {
+      "collection": "pharmaLabCalculators",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "membershipTier": {
+          "type": "string"
+        }
+      }
+    },
+    "PharmaLabCalculationHistory": {
+      "collection": "pharmaLabCalculationHistory",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "calculatorId": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "primaryFormatted": {
+          "type": "string"
+        },
+        "primaryUnit": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmaLabNotebookEntry": {
+      "collection": "pharmaLabNotebook",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "experimentCode": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "observations": {
+          "type": "string"
+        },
+        "aiExplanation": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "originalRecordSnapshot": {
+          "type": "object"
+        },
+        "editHistory": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmaLabUserProgress": {
+      "collection": "pharmaLabUserProgress",
+      "fields": {
+        "userId": {
+          "type": "string"
+        },
+        "completedTopicIds": {
+          "type": "array"
+        },
+        "bookmarkedTopicIds": {
+          "type": "array"
+        },
+        "bookmarkedInstrumentIds": {
+          "type": "array"
+        },
+        "recentlyAccessedTools": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "PharmaLabSettings": {
+      "collection": "pharmaLabSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "aiEnabled": {
+          "type": "boolean"
+        },
+        "aiDailyLimitFree": {
+          "type": "number"
+        },
+        "aiDailyLimitPro": {
+          "type": "number"
+        },
+        "defaultLearningLevel": {
+          "type": "string"
+        },
+        "disabledCalculatorIds": {
+          "type": "array"
+        },
+        "phase2SstReserved": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTMethod": {
+      "collection": "sstMethods",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "methodId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "productName": {
+          "type": "string"
+        },
+        "analyteName": {
+          "type": "string"
+        },
+        "approvalStatus": {
+          "type": "string"
+        },
+        "isSimulationOnly": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTMethodVersion": {
+      "collection": "sstMethodVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "methodId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "snapshot": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTMethodCriterion": {
+      "collection": "sstMethodCriteria",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "methodId": {
+          "type": "string"
+        },
+        "methodVersion": {
+          "type": "string"
+        },
+        "parameterKey": {
+          "type": "string"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "limitValue": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "convention": {
+          "type": "string"
+        },
+        "sourceType": {
+          "type": "string"
+        },
+        "sourceReference": {
+          "type": "string"
+        },
+        "approvalStatus": {
+          "type": "string"
+        }
+      }
+    },
+    "SSTCriteriaVersion": {
+      "collection": "sstCriteriaVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "criterionId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTAnalysis": {
+      "collection": "sstAnalyses",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "analysisCode": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "productName": {
+          "type": "string"
+        },
+        "methodId": {
+          "type": "string"
+        },
+        "methodVersion": {
+          "type": "string"
+        },
+        "analysisType": {
+          "type": "string"
+        },
+        "isLocked": {
+          "type": "boolean"
+        },
+        "reviewStatus": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTInjectionSequence": {
+      "collection": "sstInjectionSequences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "injections": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTInjectionResult": {
+      "collection": "sstInjectionResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "sha256Hash": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTCalculationResult": {
+      "collection": "sstCalculationResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "calculations": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTEvaluation": {
+      "collection": "sstEvaluations",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "overallTechnicalStatus": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTReview": {
+      "collection": "sstReviews",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "analysisOwnerUid": {
+          "type": "string"
+        },
+        "reviewerUid": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTReport": {
+      "collection": "sstReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTAuditLog": {
+      "collection": "sstAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "entityType": {
+          "type": "string"
+        },
+        "entityId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "SSTSettings": {
+      "collection": "sstSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "aiEnabled": {
+          "type": "boolean"
+        },
+        "requireApprovedCriteriaForControlledAnalysis": {
+          "type": "boolean"
+        },
+        "allowEducationalSimulations": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramAnalysis": {
+      "collection": "chromatogramAnalyses",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "analysisCode": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "isSimulation": {
+          "type": "boolean"
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "reviewStatus": {
+          "type": "string"
+        },
+        "currentProcessingVersion": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramOriginalFile": {
+      "collection": "chromatogramOriginalFiles",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "originalFilename": {
+          "type": "string"
+        },
+        "sha256Hash": {
+          "type": "string"
+        },
+        "storagePath": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "uploadedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramRawData": {
+      "collection": "chromatogramRawData",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "pointCount": {
+          "type": "number"
+        },
+        "storagePath": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramProcessedData": {
+      "collection": "chromatogramProcessedData",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramProcessingVersion": {
+      "collection": "chromatogramProcessingVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "isAccepted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramPeakResult": {
+      "collection": "chromatogramPeakResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "peakCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramIntegrationResult": {
+      "collection": "chromatogramIntegrationResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "totalArea": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramPeakEdit": {
+      "collection": "chromatogramPeakEdits",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "analysisOwnerUid": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "peakId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramBaselineConfig": {
+      "collection": "chromatogramBaselineConfigs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramDetectionConfig": {
+      "collection": "chromatogramDetectionConfigs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "sensitivity": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramComparison": {
+      "collection": "chromatogramComparisons",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "chromatogramIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramPeakIdentification": {
+      "collection": "chromatogramPeakIdentifications",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "matchLabel": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramSSTTransfer": {
+      "collection": "chromatogramSSTTransfers",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "targetSstAnalysisId": {
+          "type": "string"
+        },
+        "sourceChromatogramIds": {
+          "type": "array"
+        },
+        "includedUnreviewed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramReport": {
+      "collection": "chromatogramReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "analysisId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramAIJob": {
+      "collection": "chromatogramAIJobs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "taskType": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramAuditLog": {
+      "collection": "chromatogramAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "actorUid": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "entityType": {
+          "type": "string"
+        },
+        "entityId": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "ChromatogramSettings": {
+      "collection": "chromatogramSettings",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxFileSizeMb": {
+          "type": "number"
+        },
+        "aiEnabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCMethod": {
+      "collection": "gcMethods",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCMethodVersion": {
+      "collection": "gcMethodVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCInjection": {
+      "collection": "gcInjections",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCInjectionSequence": {
+      "collection": "gcInjectionSequences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCChromatogram": {
+      "collection": "gcChromatograms",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCRawDataReference": {
+      "collection": "gcRawDataReferences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCPeakResult": {
+      "collection": "gcPeakResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCIntegrationVersion": {
+      "collection": "gcIntegrationVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCCalibrationCurve": {
+      "collection": "gcCalibrationCurves",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCCalibrationPoint": {
+      "collection": "gcCalibrationPoints",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCSSTAnalysis": {
+      "collection": "gcSSTAnalyses",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCSSTCriterion": {
+      "collection": "gcSSTCriteria",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCSSTResult": {
+      "collection": "gcSSTResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCReview": {
+      "collection": "gcReviews",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCReport": {
+      "collection": "gcReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "GCAuditLog": {
+      "collection": "gcAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCMethod": {
+      "collection": "hptlcMethods",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCMethodVersion": {
+      "collection": "hptlcMethodVersions",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCPlate": {
+      "collection": "hptlcPlates",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCPlateImage": {
+      "collection": "hptlcPlateImages",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCTrack": {
+      "collection": "hptlcTracks",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCSpot": {
+      "collection": "hptlcSpots",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCRfResult": {
+      "collection": "hptlcRfResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCDensitogram": {
+      "collection": "hptlcDensitograms",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCRawDataReference": {
+      "collection": "hptlcRawDataReferences",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCPeakResult": {
+      "collection": "hptlcPeakResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCCalibrationCurve": {
+      "collection": "hptlcCalibrationCurves",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCCalibrationPoint": {
+      "collection": "hptlcCalibrationPoints",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCSSTAnalysis": {
+      "collection": "hptlcSSTAnalyses",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCSSTCriterion": {
+      "collection": "hptlcSSTCriteria",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCSSTResult": {
+      "collection": "hptlcSSTResults",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCReview": {
+      "collection": "hptlcReviews",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCReport": {
+      "collection": "hptlcReports",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "HPTLCAuditLog": {
+      "collection": "hptlcAuditLogs",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        }
+      }
+    },
+    "DissolutionExperiments": {
+      "title": "DissolutionExperiments",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionExperiments).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionMethods": {
+      "title": "DissolutionMethods",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionMethods).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionMethodVersions": {
+      "title": "DissolutionMethodVersions",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionMethodVersions).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionApparatusConfigs": {
+      "title": "DissolutionApparatusConfigs",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionApparatusConfigs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionMediaConfigs": {
+      "title": "DissolutionMediaConfigs",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionMediaConfigs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionSamplingSchedules": {
+      "title": "DissolutionSamplingSchedules",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionSamplingSchedules).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionSamplingRecords": {
+      "title": "DissolutionSamplingRecords",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionSamplingRecords).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionRawData": {
+      "title": "DissolutionRawData",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionRawData).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionProcessedData": {
+      "title": "DissolutionProcessedData",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionProcessedData).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionCalibrationData": {
+      "title": "DissolutionCalibrationData",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionCalibrationData).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionCalculations": {
+      "title": "DissolutionCalculations",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionCalculations).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionVesselResults": {
+      "title": "DissolutionVesselResults",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionVesselResults).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionProfiles": {
+      "title": "DissolutionProfiles",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionProfiles).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionProfileComparisons": {
+      "title": "DissolutionProfileComparisons",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionProfileComparisons).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionSimilarityResults": {
+      "title": "DissolutionSimilarityResults",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionSimilarityResults).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionAcceptanceCriteria": {
+      "title": "DissolutionAcceptanceCriteria",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionAcceptanceCriteria).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionEvaluations": {
+      "title": "DissolutionEvaluations",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionEvaluations).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionReviews": {
+      "title": "DissolutionReviews",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionReviews).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionKineticAnalyses": {
+      "title": "DissolutionKineticAnalyses",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionKineticAnalyses).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionIVRTStudies": {
+      "title": "DissolutionIVRTStudies",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionIVRTStudies).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionIVPTStudies": {
+      "title": "DissolutionIVPTStudies",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionIVPTStudies).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionReports": {
+      "title": "DissolutionReports",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionReports).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionAIJobs": {
+      "title": "DissolutionAIJobs",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionAIJobs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionSettings": {
+      "title": "DissolutionSettings",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionSettings).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolutionAuditLogs": {
+      "title": "DissolutionAuditLogs",
+      "description": "Phase 5 Dissolution Testing entity (dissolutionAuditLogs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "FormulationProjects": {
+      "title": "FormulationProjects",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationProjects",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationBatches": {
+      "title": "FormulationBatches",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationBatches",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationIngredients": {
+      "title": "FormulationIngredients",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationIngredients",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationExperiments": {
+      "title": "FormulationExperiments",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationExperiments",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationCompatibility": {
+      "title": "FormulationCompatibility",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationCompatibility",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationQbDProfiles": {
+      "title": "FormulationQbDProfiles",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationQbDProfiles",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "FormulationDoEStudies": {
+      "title": "FormulationDoEStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: formulationDoEStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PreformulationStudies": {
+      "title": "PreformulationStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: preformulationStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "DrugCharacterizationResults": {
+      "title": "DrugCharacterizationResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: drugCharacterizationResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StabilityStudies": {
+      "title": "StabilityStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: stabilityStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StabilityProtocols": {
+      "title": "StabilityProtocols",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: stabilityProtocols",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StabilityResults": {
+      "title": "StabilityResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: stabilityResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "StabilityReports": {
+      "title": "StabilityReports",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: stabilityReports",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "AnalyticalMethods": {
+      "title": "AnalyticalMethods",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: analyticalMethods",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "AnalyticalMethodVersions": {
+      "title": "AnalyticalMethodVersions",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: analyticalMethodVersions",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "AnalyticalValidationStudies": {
+      "title": "AnalyticalValidationStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: analyticalValidationStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "AnalyticalValidationResults": {
+      "title": "AnalyticalValidationResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: analyticalValidationResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QcProjects": {
+      "title": "QcProjects",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qcProjects",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QcSpecifications": {
+      "title": "QcSpecifications",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qcSpecifications",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QcTestResults": {
+      "title": "QcTestResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qcTestResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QcInvestigations": {
+      "title": "QcInvestigations",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qcInvestigations",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QaDocuments": {
+      "title": "QaDocuments",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qaDocuments",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QaDeviations": {
+      "title": "QaDeviations",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qaDeviations",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QaCAPARecords": {
+      "title": "QaCAPARecords",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qaCAPARecords",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QaChangeControls": {
+      "title": "QaChangeControls",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qaChangeControls",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "QaAuditRecords": {
+      "title": "QaAuditRecords",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: qaAuditRecords",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ManufacturingProjects": {
+      "title": "ManufacturingProjects",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: manufacturingProjects",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ManufacturingBatches": {
+      "title": "ManufacturingBatches",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: manufacturingBatches",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ManufacturingSimulations": {
+      "title": "ManufacturingSimulations",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: manufacturingSimulations",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ManufacturingScaleUpStudies": {
+      "title": "ManufacturingScaleUpStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: manufacturingScaleUpStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "NanotechnologyProjects": {
+      "title": "NanotechnologyProjects",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: nanotechnologyProjects",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "NanoFormulations": {
+      "title": "NanoFormulations",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: nanoFormulations",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "NanoCharacterizationResults": {
+      "title": "NanoCharacterizationResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: nanoCharacterizationResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "NanoReleaseStudies": {
+      "title": "NanoReleaseStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: nanoReleaseStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmacokineticStudies": {
+      "title": "PharmacokineticStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmacokineticStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmacokineticData": {
+      "title": "PharmacokineticData",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmacokineticData",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmacokineticResults": {
+      "title": "PharmacokineticResults",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmacokineticResults",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "BioequivalenceStudies": {
+      "title": "BioequivalenceStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: bioequivalenceStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "IvivcStudies": {
+      "title": "IvivcStudies",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: ivivcStudies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PbpkModels": {
+      "title": "PbpkModels",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pbpkModels",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmaResearchProjects": {
+      "title": "PharmaResearchProjects",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmaResearchProjects",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmaResearchExperiments": {
+      "title": "PharmaResearchExperiments",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmaResearchExperiments",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmaResearchDatasets": {
+      "title": "PharmaResearchDatasets",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmaResearchDatasets",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmaResearchReports": {
+      "title": "PharmaResearchReports",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmaResearchReports",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PharmaLabAuditLogs": {
+      "title": "PharmaLabAuditLogs",
+      "description": "RxScholar Phase 6-15 Pharma Lab Suite collection: pharmaLabAuditLogs",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ClinicalCaseAttempt": {
+      "title": "ClinicalCaseAttempt",
+      "description": "Completed pharmacy student attempt for an interactive clinical case scenario",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "caseId": {
+          "type": "string",
+          "description": "Clinical case scenario identifier"
+        },
+        "caseTitle": {
+          "type": "string",
+          "description": "Scenario title"
+        },
+        "specialty": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "selectedDiagnosisId": {
+          "type": "string"
+        },
+        "selectedDrpIds": {
+          "type": "array"
+        },
+        "selectedInterventionIds": {
+          "type": "array"
+        },
+        "selectedMonitoringIds": {
+          "type": "array"
+        },
+        "selectedCounselingIds": {
+          "type": "array"
+        },
+        "orderedWorkupIds": {
+          "type": "array"
+        },
+        "clinicalNote": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "score": {
+          "type": "object"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationSeconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "userId",
+        "caseId",
+        "caseTitle",
+        "selectedDiagnosisId",
+        "score",
+        "completedAt"
+      ]
+    },
+    "ClinicalCaseBookmark": {
+      "title": "ClinicalCaseBookmark",
+      "description": "Saved bookmark for a clinical case study",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "caseId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "caseId",
+        "createdAt"
+      ]
+    },
+    "PharmaNewsArticle": {
+      "collection": "pharmaNews",
+      "fields": {
+        "id": { "type": "string" },
+        "headline": { "type": "string" },
+        "category": { "type": "string" },
+        "region": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "sourceClassification": { "type": "string" },
+        "verificationStatus": { "type": "string" },
+        "publicationStatus": { "type": "string" },
+        "originalUrl": { "type": "string" },
+        "publishedAt": { "type": "string" },
+        "retrievedAt": { "type": "string" }
+      }
+    },
+    "PharmaNewsSource": {
+      "collection": "pharmaNewsSources",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "accessMethod": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "number" }
+      }
+    },
+    "PharmaNewsCategory": {
+      "collection": "pharmaNewsCategories",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "PharmaNewsIngestionJob": {
+      "collection": "pharmaNewsIngestionJobs",
+      "fields": {
+        "id": { "type": "string" },
+        "status": { "type": "string" },
+        "startedAt": { "type": "string" },
+        "fetchedCount": { "type": "number" },
+        "createdCount": { "type": "number" }
+      }
+    },
+    "PharmaNewsProcessingLog": {
+      "collection": "pharmaNewsProcessingLogs",
+      "fields": {
+        "id": { "type": "string" },
+        "jobId": { "type": "string" },
+        "level": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "PharmaNewsVersion": {
+      "collection": "pharmaNewsVersions",
+      "fields": {
+        "id": { "type": "string" },
+        "articleId": { "type": "string" },
+        "version": { "type": "number" }
+      }
+    },
+    "PharmaNewsReview": {
+      "collection": "pharmaNewsReviews",
+      "fields": {
+        "id": { "type": "string" },
+        "articleId": { "type": "string" },
+        "reviewerUid": { "type": "string" },
+        "decision": { "type": "string" }
+      }
+    },
+    "PharmaNewsDuplicate": {
+      "collection": "pharmaNewsDuplicates",
+      "fields": {
+        "id": { "type": "string" },
+        "existingArticleId": { "type": "string" },
+        "similarityScore": { "type": "number" },
+        "resolved": { "type": "boolean" }
+      }
+    },
+    "PharmaNewsCorrection": {
+      "collection": "pharmaNewsCorrections",
+      "fields": {
+        "id": { "type": "string" },
+        "articleId": { "type": "string" },
+        "correctionType": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "PharmaSafetyAlert": {
+      "collection": "pharmaSafetyAlerts",
+      "fields": {
+        "id": { "type": "string" },
+        "alertKind": { "type": "string" },
+        "severity": { "type": "string" },
+        "drugOrProductName": { "type": "string" },
+        "publicationStatus": { "type": "string" }
+      }
+    },
+    "PharmaRegulatoryUpdate": {
+      "collection": "pharmaRegulatoryUpdates",
+      "fields": {
+        "id": { "type": "string" },
+        "regulatoryAuthority": { "type": "string" },
+        "documentType": { "type": "string" },
+        "isDraft": { "type": "boolean" },
+        "publicationStatus": { "type": "string" }
+      }
+    },
+    "PharmaClinicalTrialUpdate": {
+      "collection": "pharmaClinicalTrialUpdates",
+      "fields": {
+        "id": { "type": "string" },
+        "trialIdentifier": { "type": "string" },
+        "phase": { "type": "string" },
+        "recruitmentStatus": { "type": "string" },
+        "publicationStatus": { "type": "string" }
+      }
+    },
+    "PharmaResearchUpdate": {
+      "collection": "pharmaResearchUpdates",
+      "fields": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "publicationStatus": { "type": "string" }
+      }
+    },
+    "PharmaNewsBookmark": {
+      "collection": "pharmaNewsBookmarks",
+      "fields": {
+        "userId": { "type": "string" },
+        "articleId": { "type": "string" }
+      }
+    },
+    "PharmaNewsSubscription": {
+      "collection": "pharmaNewsSubscriptions",
+      "fields": {
+        "userId": { "type": "string" },
+        "categories": { "type": "array" },
+        "regions": { "type": "array" }
+      }
+    },
+    "PharmaNewsNotification": {
+      "collection": "pharmaNewsNotifications",
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "severity": { "type": "string" },
+        "title": { "type": "string" }
+      }
+    },
+    "PharmaNewsDigestJob": {
+      "collection": "pharmaNewsDigestJobs",
+      "fields": {
+        "id": { "type": "string" },
+        "kind": { "type": "string" },
+        "itemCount": { "type": "number" }
+      }
+    },
+    "PharmaNewsSettings": {
+      "collection": "pharmaNewsSettings",
+      "fields": {
+        "autoPublishOfficialSources": { "type": "boolean" },
+        "requireManualApproval": { "type": "boolean" },
+        "schedulerEnabledOnServer": { "type": "boolean" }
+      }
+    },
+    "PharmaNewsAuditLog": {
+      "collection": "pharmaNewsAuditLogs",
+      "fields": {
+        "id": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "action": { "type": "string" },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "LiteraturePaper": {
+      "collection": "literaturePapers",
+      "fields": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "doi": { "type": "string" },
+        "pmid": { "type": "string" },
+        "pmcId": { "type": "string" },
+        "isOpenAccess": { "type": "boolean" }
+      }
+    },
+    "UserPaperLibraryEntry": {
+      "collection": "userPaperLibraries",
+      "fields": {
+        "userId": { "type": "string" },
+        "paperId": { "type": "string" },
+        "readStatus": { "type": "string" }
+      }
+    },
+    "UserPaperCollection": {
+      "collection": "userPaperCollections",
+      "fields": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "UserPaperAnnotation": {
+      "collection": "userPaperAnnotations",
+      "fields": {
+        "userId": { "type": "string" },
+        "paperId": { "type": "string" },
+        "pdfVersion": { "type": "string" },
+        "pageNumber": { "type": "number" }
+      }
+    },
+    "LiteratureReviewProject": {
+      "collection": "literatureReviewProjects",
+      "fields": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "reviewType": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/dissolutionExperiments/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionExperiments"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionExperiments."
+    },
+    "/dissolutionMethods/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionMethods"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionMethods."
+    },
+    "/dissolutionMethodVersions/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionMethodVersions"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionMethodVersions."
+    },
+    "/dissolutionApparatusConfigs/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionApparatusConfigs"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionApparatusConfigs."
+    },
+    "/dissolutionMediaConfigs/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionMediaConfigs"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionMediaConfigs."
+    },
+    "/dissolutionSamplingSchedules/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionSamplingSchedules"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionSamplingSchedules."
+    },
+    "/dissolutionSamplingRecords/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionSamplingRecords"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionSamplingRecords."
+    },
+    "/dissolutionRawData/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionRawData"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionRawData."
+    },
+    "/dissolutionProcessedData/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionProcessedData"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionProcessedData."
+    },
+    "/dissolutionCalibrationData/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionCalibrationData"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionCalibrationData."
+    },
+    "/dissolutionCalculations/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionCalculations"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionCalculations."
+    },
+    "/dissolutionVesselResults/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionVesselResults"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionVesselResults."
+    },
+    "/dissolutionProfiles/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionProfiles"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionProfiles."
+    },
+    "/dissolutionProfileComparisons/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionProfileComparisons"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionProfileComparisons."
+    },
+    "/dissolutionSimilarityResults/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionSimilarityResults"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionSimilarityResults."
+    },
+    "/dissolutionAcceptanceCriteria/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionAcceptanceCriteria"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionAcceptanceCriteria."
+    },
+    "/dissolutionEvaluations/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionEvaluations"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionEvaluations."
+    },
+    "/dissolutionReviews/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionReviews"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionReviews."
+    },
+    "/dissolutionKineticAnalyses/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionKineticAnalyses"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionKineticAnalyses."
+    },
+    "/dissolutionIVRTStudies/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionIVRTStudies"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionIVRTStudies."
+    },
+    "/dissolutionIVPTStudies/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionIVPTStudies"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionIVPTStudies."
+    },
+    "/dissolutionReports/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionReports"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionReports."
+    },
+    "/dissolutionAIJobs/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionAIJobs"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionAIJobs."
+    },
+    "/dissolutionSettings/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionSettings"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionSettings."
+    },
+    "/dissolutionAuditLogs/{docId}": {
+      "schema": {
+        "$ref": "#/entities/DissolutionAuditLogs"
+      },
+      "description": "Phase 5 Dissolution Testing collection: dissolutionAuditLogs."
+    },
+    "/formulationProjects/{docId}": {
+      "schema": "FormulationProjects",
+      "description": "Phase 6-15 Firestore collection path for formulationProjects"
+    },
+    "/formulationBatches/{docId}": {
+      "schema": "FormulationBatches",
+      "description": "Phase 6-15 Firestore collection path for formulationBatches"
+    },
+    "/formulationIngredients/{docId}": {
+      "schema": "FormulationIngredients",
+      "description": "Phase 6-15 Firestore collection path for formulationIngredients"
+    },
+    "/formulationExperiments/{docId}": {
+      "schema": "FormulationExperiments",
+      "description": "Phase 6-15 Firestore collection path for formulationExperiments"
+    },
+    "/formulationCompatibility/{docId}": {
+      "schema": "FormulationCompatibility",
+      "description": "Phase 6-15 Firestore collection path for formulationCompatibility"
+    },
+    "/formulationQbDProfiles/{docId}": {
+      "schema": "FormulationQbDProfiles",
+      "description": "Phase 6-15 Firestore collection path for formulationQbDProfiles"
+    },
+    "/formulationDoEStudies/{docId}": {
+      "schema": "FormulationDoEStudies",
+      "description": "Phase 6-15 Firestore collection path for formulationDoEStudies"
+    },
+    "/preformulationStudies/{docId}": {
+      "schema": "PreformulationStudies",
+      "description": "Phase 6-15 Firestore collection path for preformulationStudies"
+    },
+    "/drugCharacterizationResults/{docId}": {
+      "schema": "DrugCharacterizationResults",
+      "description": "Phase 6-15 Firestore collection path for drugCharacterizationResults"
+    },
+    "/stabilityStudies/{docId}": {
+      "schema": "StabilityStudies",
+      "description": "Phase 6-15 Firestore collection path for stabilityStudies"
+    },
+    "/stabilityProtocols/{docId}": {
+      "schema": "StabilityProtocols",
+      "description": "Phase 6-15 Firestore collection path for stabilityProtocols"
+    },
+    "/stabilityResults/{docId}": {
+      "schema": "StabilityResults",
+      "description": "Phase 6-15 Firestore collection path for stabilityResults"
+    },
+    "/stabilityReports/{docId}": {
+      "schema": "StabilityReports",
+      "description": "Phase 6-15 Firestore collection path for stabilityReports"
+    },
+    "/analyticalMethods/{docId}": {
+      "schema": "AnalyticalMethods",
+      "description": "Phase 6-15 Firestore collection path for analyticalMethods"
+    },
+    "/analyticalMethodVersions/{docId}": {
+      "schema": "AnalyticalMethodVersions",
+      "description": "Phase 6-15 Firestore collection path for analyticalMethodVersions"
+    },
+    "/analyticalValidationStudies/{docId}": {
+      "schema": "AnalyticalValidationStudies",
+      "description": "Phase 6-15 Firestore collection path for analyticalValidationStudies"
+    },
+    "/analyticalValidationResults/{docId}": {
+      "schema": "AnalyticalValidationResults",
+      "description": "Phase 6-15 Firestore collection path for analyticalValidationResults"
+    },
+    "/qcProjects/{docId}": {
+      "schema": "QcProjects",
+      "description": "Phase 6-15 Firestore collection path for qcProjects"
+    },
+    "/qcSpecifications/{docId}": {
+      "schema": "QcSpecifications",
+      "description": "Phase 6-15 Firestore collection path for qcSpecifications"
+    },
+    "/qcTestResults/{docId}": {
+      "schema": "QcTestResults",
+      "description": "Phase 6-15 Firestore collection path for qcTestResults"
+    },
+    "/qcInvestigations/{docId}": {
+      "schema": "QcInvestigations",
+      "description": "Phase 6-15 Firestore collection path for qcInvestigations"
+    },
+    "/qaDocuments/{docId}": {
+      "schema": "QaDocuments",
+      "description": "Phase 6-15 Firestore collection path for qaDocuments"
+    },
+    "/qaDeviations/{docId}": {
+      "schema": "QaDeviations",
+      "description": "Phase 6-15 Firestore collection path for qaDeviations"
+    },
+    "/qaCAPARecords/{docId}": {
+      "schema": "QaCAPARecords",
+      "description": "Phase 6-15 Firestore collection path for qaCAPARecords"
+    },
+    "/qaChangeControls/{docId}": {
+      "schema": "QaChangeControls",
+      "description": "Phase 6-15 Firestore collection path for qaChangeControls"
+    },
+    "/qaAuditRecords/{docId}": {
+      "schema": "QaAuditRecords",
+      "description": "Phase 6-15 Firestore collection path for qaAuditRecords"
+    },
+    "/manufacturingProjects/{docId}": {
+      "schema": "ManufacturingProjects",
+      "description": "Phase 6-15 Firestore collection path for manufacturingProjects"
+    },
+    "/manufacturingBatches/{docId}": {
+      "schema": "ManufacturingBatches",
+      "description": "Phase 6-15 Firestore collection path for manufacturingBatches"
+    },
+    "/manufacturingSimulations/{docId}": {
+      "schema": "ManufacturingSimulations",
+      "description": "Phase 6-15 Firestore collection path for manufacturingSimulations"
+    },
+    "/manufacturingScaleUpStudies/{docId}": {
+      "schema": "ManufacturingScaleUpStudies",
+      "description": "Phase 6-15 Firestore collection path for manufacturingScaleUpStudies"
+    },
+    "/nanotechnologyProjects/{docId}": {
+      "schema": "NanotechnologyProjects",
+      "description": "Phase 6-15 Firestore collection path for nanotechnologyProjects"
+    },
+    "/nanoFormulations/{docId}": {
+      "schema": "NanoFormulations",
+      "description": "Phase 6-15 Firestore collection path for nanoFormulations"
+    },
+    "/nanoCharacterizationResults/{docId}": {
+      "schema": "NanoCharacterizationResults",
+      "description": "Phase 6-15 Firestore collection path for nanoCharacterizationResults"
+    },
+    "/nanoReleaseStudies/{docId}": {
+      "schema": "NanoReleaseStudies",
+      "description": "Phase 6-15 Firestore collection path for nanoReleaseStudies"
+    },
+    "/pharmacokineticStudies/{docId}": {
+      "schema": "PharmacokineticStudies",
+      "description": "Phase 6-15 Firestore collection path for pharmacokineticStudies"
+    },
+    "/pharmacokineticData/{docId}": {
+      "schema": "PharmacokineticData",
+      "description": "Phase 6-15 Firestore collection path for pharmacokineticData"
+    },
+    "/pharmacokineticResults/{docId}": {
+      "schema": "PharmacokineticResults",
+      "description": "Phase 6-15 Firestore collection path for pharmacokineticResults"
+    },
+    "/bioequivalenceStudies/{docId}": {
+      "schema": "BioequivalenceStudies",
+      "description": "Phase 6-15 Firestore collection path for bioequivalenceStudies"
+    },
+    "/ivivcStudies/{docId}": {
+      "schema": "IvivcStudies",
+      "description": "Phase 6-15 Firestore collection path for ivivcStudies"
+    },
+    "/pbpkModels/{docId}": {
+      "schema": "PbpkModels",
+      "description": "Phase 6-15 Firestore collection path for pbpkModels"
+    },
+    "/pharmaResearchProjects/{docId}": {
+      "schema": "PharmaResearchProjects",
+      "description": "Phase 6-15 Firestore collection path for pharmaResearchProjects"
+    },
+    "/pharmaResearchExperiments/{docId}": {
+      "schema": "PharmaResearchExperiments",
+      "description": "Phase 6-15 Firestore collection path for pharmaResearchExperiments"
+    },
+    "/pharmaResearchDatasets/{docId}": {
+      "schema": "PharmaResearchDatasets",
+      "description": "Phase 6-15 Firestore collection path for pharmaResearchDatasets"
+    },
+    "/pharmaResearchReports/{docId}": {
+      "schema": "PharmaResearchReports",
+      "description": "Phase 6-15 Firestore collection path for pharmaResearchReports"
+    },
+    "/pharmaLabSettings/{docId}": {
+      "schema": "PharmaLabSettings",
+      "description": "Phase 6-15 Firestore collection path for pharmaLabSettings"
+    },
+    "/pharmaLabAuditLogs/{docId}": {
+      "schema": "PharmaLabAuditLogs",
+      "description": "Phase 6-15 Firestore collection path for pharmaLabAuditLogs"
+    },
+    "/clinicalCaseAttempts/{attemptId}": {
+      "schema": "ClinicalCaseAttempt",
+      "description": "Owner-scoped clinical case study attempt records and rubric scores"
+    },
+    "/clinicalCaseBookmarks/{bookmarkId}": {
+      "schema": "ClinicalCaseBookmark",
+      "description": "Owner-scoped clinical case study bookmarks"
+    },
+    "/pharmaNews/{articleId}": {
+      "schema": "PharmaNewsArticle",
+      "description": "Pharmaceutical News & Alerts Center articles"
+    },
+    "/pharmaNewsSources/{sourceId}": {
+      "schema": "PharmaNewsSource",
+      "description": "Approved regulatory, research, and media source registry"
+    },
+    "/pharmaNewsCategories/{categoryId}": {
+      "schema": "PharmaNewsCategory",
+      "description": "Pharmaceutical news category definitions"
+    },
+    "/pharmaNewsIngestionJobs/{jobId}": {
+      "schema": "PharmaNewsIngestionJob",
+      "description": "Live ingestion run history and error summaries"
+    },
+    "/pharmaNewsProcessingLogs/{logId}": {
+      "schema": "PharmaNewsProcessingLog",
+      "description": "Immutable ingestion step processing logs"
+    },
+    "/pharmaNewsVersions/{versionId}": {
+      "schema": "PharmaNewsVersion",
+      "description": "Immutable article revision history"
+    },
+    "/pharmaNewsReviews/{reviewId}": {
+      "schema": "PharmaNewsReview",
+      "description": "Editorial review decisions"
+    },
+    "/pharmaNewsDuplicates/{dupId}": {
+      "schema": "PharmaNewsDuplicate",
+      "description": "Detected duplicate candidates awaiting resolution"
+    },
+    "/pharmaNewsCorrections/{corrId}": {
+      "schema": "PharmaNewsCorrection",
+      "description": "Corrections, retractions, and user issue reports"
+    },
+    "/pharmaSafetyAlerts/{alertId}": {
+      "schema": "PharmaSafetyAlert",
+      "description": "Structured drug safety alerts and recall notices"
+    },
+    "/pharmaRegulatoryUpdates/{updateId}": {
+      "schema": "PharmaRegulatoryUpdate",
+      "description": "Regulatory agency updates, guidance, and approvals"
+    },
+    "/pharmaClinicalTrialUpdates/{trialId}": {
+      "schema": "PharmaClinicalTrialUpdate",
+      "description": "Clinical trial registry entries and status updates"
+    },
+    "/pharmaResearchUpdates/{researchId}": {
+      "schema": "PharmaResearchUpdate",
+      "description": "Peer-reviewed pharmaceutical research updates"
+    },
+    "/pharmaNewsBookmarks/{bookmarkId}": {
+      "schema": "PharmaNewsBookmark",
+      "description": "Owner-scoped saved news articles"
+    },
+    "/pharmaNewsSubscriptions/{uid}": {
+      "schema": "PharmaNewsSubscription",
+      "description": "Per-user news alert subscriptions and quiet hours"
+    },
+    "/pharmaNewsNotifications/{notifId}": {
+      "schema": "PharmaNewsNotification",
+      "description": "In-app alerts and broadcast safety notifications"
+    },
+    "/pharmaNewsDigestJobs/{jobId}": {
+      "schema": "PharmaNewsDigestJob",
+      "description": "Generated daily and weekly digest snapshots"
+    },
+    "/pharmaNewsSettings/{settingId}": {
+      "schema": "PharmaNewsSettings",
+      "description": "News Center ingestion, AI, and scheduler settings"
+    },
+    "/pharmaNewsAuditLogs/{logId}": {
+      "schema": "PharmaNewsAuditLog",
+      "description": "Immutable editorial and configuration audit log"
+    },
+    "/literaturePapers/{paperId}": {
+      "schema": "LiteraturePaper",
+      "description": "Shared bibliographic literature paper metadata"
+    },
+    "/literatureFullTextLocations/{locId}": {
+      "schema": "LiteraturePaper",
+      "description": "Verified open-access full-text locations"
+    },
+    "/literatureProviderConfigs/{providerKey}": {
+      "schema": "LiteraturePaper",
+      "description": "Scholarly database integration configuration"
+    },
+    "/literatureDuplicateReviews/{dupId}": {
+      "schema": "LiteraturePaper",
+      "description": "Duplicate detection review queue"
+    },
+    "/userPaperLibraries/{entryId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "Private user saved paper library"
+    },
+    "/userPaperCollections/{colId}": {
+      "schema": "UserPaperCollection",
+      "description": "Private user paper collections"
+    },
+    "/userPaperAnnotations/{annId}": {
+      "schema": "UserPaperAnnotation",
+      "description": "Private user PDF highlights and page comments"
+    },
+    "/userReadingProgress/{progressId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "Private user reading progress per paper"
+    },
+    "/literatureSearchHistory/{histId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "Private user search history"
+    },
+    "/literatureAIAnalyses/{analysisId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "Private user AI paper analysis snapshots"
+    },
+    "/literatureReviewProjects/{reviewId}": {
+      "schema": "LiteratureReviewProject",
+      "description": "Literature review and systematic review projects"
+    },
+    "/literatureAlerts/{alertId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "User keyword/author literature alerts"
+    },
+    "/literatureNotifications/{notifId}": {
+      "schema": "UserPaperLibraryEntry",
+      "description": "In-app literature alert notifications"
+    },
+    "/literatureSettings/{settingId}": {
+      "schema": "LiteraturePaper",
+      "description": "Global Literature Center settings"
+    },
+    "/literatureAuditLogs/{logId}": {
+      "schema": "LiteraturePaper",
+      "description": "Immutable Literature Center audit logs"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RxScholar</title>
+    <meta name="description" content="Comprehensive pharmacy education, translational pharmaceutical sciences, and interactive 3D engineering platform featuring the RxScholar 3D Pharmaceutical Equipment Laboratory (interactive 3D apparatus mechanics, working principles, disassembly/assembly, and in-silico pharmacopoeial testing), RxScholar AI Writing Detector, AI Pharmacy Notes Generator & Syllabus Studio, AI Writing & Document Studio, Research Academy, Drug Interaction Database, Pharmacovigilance Center, Industrial Pharmacy Hub, Lab Knowledge Base, AI Compound Intelligence, Exam Prep Center, and High-Yield study notes." />
+    <meta property="og:title" content="RxScholar" />
+    <meta property="og:description" content="Comprehensive pharmacy education, translational pharmaceutical sciences, and interactive 3D engineering platform featuring the RxScholar 3D Pharmaceutical Equipment Laboratory (interactive 3D apparatus mechanics, working principles, disassembly/assembly, and in-silico pharmacopoeial testing), RxScholar AI Writing Detector, AI Pharmacy Notes Generator & Syllabus Studio, AI Writing & Document Studio, Research Academy, Drug Interaction Database, Pharmacovigilance Center, Industrial Pharmacy Hub, Lab Knowledge Base, AI Compound Intelligence, Exam Prep Center, and High-Yield study notes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function() {
+        // Prevent spurious Firebase Auth internal assertion crashes during iframe/popup events
+        window.addEventListener('error', function(event) {
+          if (event && event.message && event.message.indexOf('Pending promise was never set') !== -1) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function(event) {
+          var reason = event && (event.reason ? (event.reason.message || event.reason) : '');
+          if (typeof reason === 'string' && reason.indexOf('Pending promise was never set') !== -1) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+
+        try {
+          var saved = localStorage.getItem('rxscholar_theme') || localStorage.getItem('theme');
+          var isDark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

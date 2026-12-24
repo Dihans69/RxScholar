@@ -1,0 +1,861 @@
+{
+  "researchPapers": [
+    {
+      "paperId": "paper_pmid_43042029",
+      "title": "From wastes to therapeutic treasure: phytochemistry, molecular docking, and DFT-based reactivity profiling of walnut green husk and shell.",
+      "authors": [
+        "Abdullahi Ibrahim Uba",
+        "Mehmet Veysi Cetiz",
+        "Gunes Ak",
+        "Enver Saka",
+        "Awad Alzebair",
+        "Omayma A Eldahshan",
+        "Abdel Nasser B Singab",
+        "Mohamed M M Abdelrazek",
+        "Sara Saeed Kotb",
+        "Ismail Koyuncu",
+        "Sakina Yagi",
+        "Ilhami Gulcin",
+        "Ismail Yap&#x131;c&#x131;",
+        "Meng-Yao Li",
+        "Gokhan Zengin"
+      ],
+      "abstract": "Agricultural by-products have attracted increasing scientific interest because of their rich phytochemical profiles and potential for use in various applications. The present study investigated the phytochemical composition, antioxidant activity, enzyme-inhibitory properties, and cytotoxic effects of the green husk and shell ofL. (Juglandaceae). Ethyl acetate (EA), acetone, 70% acetone (hydroacetone), and aqueous extracts were obtained by maceration. Among the extracts examined, the hydroacetone extract of the shell contained the highest total phenolic content (67.43 mg gallic acid equivalent (GAE) per g), whereas the acetone extract of the green husk showed the greatest total flavonoid content (21.33 mg rutin equivalent (RE) per g). HPLC/MS profiling identified a diverse array of bioactive constituents like caffeic acid, protocatechuic acid,-coumaric acid derivative, juglanins B and C, and hydrojuglone glucoside, and their distribution varied according to both the walnut fruit part and the extraction solvent. The hydroacetone shell extract exhibited the strongest antioxidant performance in the radical-scavenging activities, as well as reducing capacities. The aqueous shell extract and hydroacetone green husk extract showed the highest metal chelating activity, with values of 16.20 and 16.02 mg EDTAE per g, respectively. Similarly, the hydroacetone and aqueous shell extracts showed the greatest total antioxidant capacity (2.46 and 2.34 mmol trolox equivalent (TE) per g, respectively). Regarding enzyme inhibition, the hydroacetone and acetone extracts of the green husk recorded the highest acetylcholinesterase (2.77 mg galantamine equivalent (GALAE) per g) and butyrylcholinesterase (3.39 mg GALAE per g) inhibitory activity. The EtOAc shell extract revealed the highest tyrosinase (65.80 mg kojic acid equivalent (KAE) per g) and &#x3b1;-glucosidase (7.37 mmol acarbose equivalent (ACAE) per g) inhibitory activities, as well as cytotoxicity against the colorectal carcinoma (HCT-116) cell line (IC93.50 &#xb5;g mL). To complement the experimental findings, network pharmacology, machine-learning analysis, and molecular docking were employed to explore compound-target associations and provide a computational assessment of the potential interactions of selected phytochemicals with relevant biological targets. These findings support the potential valorisation of these underutilized walnut by-products as natural sources of biologically active compounds for future food, pharmaceutical, and other biotechnological applications.",
+      "journal": "RSC advances",
+      "publicationDate": "2026-11-16",
+      "publicationYear": 2026,
+      "doi": "10.1039/d6ra09569k",
+      "pmid": "43042029",
+      "pmcid": "PMC13772000",
+      "source": "pubmed",
+      "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/43042029/",
+      "fullTextUrl": "https://doi.org/10.1039/d6ra09569k",
+      "keywords": [],
+      "categories": [
+        "Pharmacology",
+        "Medicinal Chemistry",
+        "Pharmacognosy",
+        "Pharmaceutical Analysis",
+        "Biotechnology",
+        "Biochemistry",
+        "Regulatory Affairs",
+        "Drug Safety"
+      ],
+      "relatedTopics": [],
+      "evidenceType": "Preclinical In Vivo Study",
+      "publicationType": "Journal Article",
+      "citationCount": 0,
+      "sourceVerificationStatus": "Verified",
+      "verificationDetails": {
+        "checkedSources": [
+          "Crossref",
+          "OpenAlex"
+        ],
+        "matchedFields": [
+          "doi",
+          "title",
+          "publicationYear",
+          "journal"
+        ],
+        "mismatchedFields": [],
+        "titleSimilarity": 1,
+        "verifiedAt": "2026-11-18T14:40:16.381Z",
+        "notes": "Verified across Crossref + OpenAlex (title similarity: 100%)."
+      },
+      "summary": "Agricultural by-products have attracted increasing scientific interest because of their rich phytochemical profiles and potential for use in various applications. The present study investigated the phytochemical composition, antioxidant activity, enzyme-inhibitory properties, and cytotoxic effects of the green husk and shell ofL. (Juglandaceae). Ethyl acetate (EA), acetone, 70% acetone (hydroacetone), and aqueous ext",
+      "keyFindings": [],
+      "limitations": "Not reported in the available source.",
+      "researchImplications": "Requires peer review against full-text study methodology.",
+      "summaryModel": "source-abstract-only",
+      "policyTier": "Policy C",
+      "clinicalSafetyFlag": true,
+      "provenanceLog": [
+        {
+          "source": "pubmed",
+          "action": "efetch_indexed",
+          "timestamp": "2026-11-18T14:40:16.381Z",
+          "fieldsUpdated": [
+            "title",
+            "authors",
+            "abstract",
+            "journal",
+            "pmid"
+          ]
+        },
+        {
+          "source": "Crossref+OpenAlex",
+          "action": "validation_Verified",
+          "timestamp": "2026-11-18T14:40:16.381Z",
+          "fieldsUpdated": [
+            "doi",
+            "title",
+            "publicationYear",
+            "journal"
+          ]
+        },
+        {
+          "source": "pubmed",
+          "action": "deduplicate_merge (Pre-fetch PMID duplicate check)",
+          "timestamp": "2026-11-18T14:40:17.146Z",
+          "fieldsUpdated": []
+        }
+      ],
+      "indexedAt": "2026-11-18T14:40:16.381Z",
+      "lastUpdated": "2026-11-18T14:40:17.156Z",
+      "reviewStatus": "approved",
+      "publicationStatus": "published",
+      "bookmarksCount": 0,
+      "viewsCount": 0,
+      "reviewerNotes": "E2E Verified"
+    },
+    {
+      "paperId": "paper_pmid_43044348",
+      "title": "From static structures to conformational ensembles: Artificial intelligence for protein sampling and dynamics.",
+      "authors": [
+        "Aldo S Pasos-Trejo",
+        "Klara Bonneau",
+        "Andrea Guljas",
+        "Ana Molina-Taborda",
+        "Cecilia Clementi"
+      ],
+      "abstract": "After sparking a revolution in protein structure prediction, machine learning (ML), and artificial intelligence (AI) are now reshaping the modeling of protein conformational ensembles and dynamics. A fast, scalable, and accurate representation of protein conformational ensembles could enable genome-scale studies of protein function, with broad applications in drug discovery and protein engineering. The challenges associated with this goal, however, are far greater than those involved in single structure prediction because of the broad timescales spanned by protein motion, the complex relationship between sequence and dynamics, and the scarcity of datasets with experimental measurements. Despite these difficulties, many promising solutions have emerged in recent years, ranging from accelerated molecular dynamics to direct sampling of the conformational distribution, as well as some hybrid methods. Here, we review recent AI-powered approaches to tackle protein dynamics and conformational sampling, and outline their current limitations.",
+      "journal": "Current opinion in structural biology",
+      "publicationDate": "2026-11-17",
+      "publicationYear": 2026,
+      "doi": "10.1016/j.sbi.2026.103438",
+      "pmid": "43044348",
+      "source": "pubmed",
+      "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/43044348/",
+      "fullTextUrl": "https://doi.org/10.1016/j.sbi.2026.103438",
+      "keywords": [],
+      "categories": [
+        "Medicinal Chemistry",
+        "Biochemistry"
+      ],
+      "relatedTopics": [],
+      "evidenceType": "Review Article",
+      "publicationType": "Journal Article",
+      "citationCount": 0,
+      "sourceVerificationStatus": "Verified",
+      "verificationDetails": {
+        "checkedSources": [
+          "Crossref",
+          "OpenAlex"
+        ],
+        "matchedFields": [
+          "doi",
+          "title",
+          "publicationYear",
+          "journal"
+        ],
+        "mismatchedFields": [],
+        "titleSimilarity": 1,
+        "verifiedAt": "2026-11-18T14:40:15.545Z",
+        "notes": "Verified across Crossref + OpenAlex (title similarity: 100%)."
+      },
+      "summary": "After sparking a revolution in protein structure prediction, machine learning (ML), and artificial intelligence (AI) are now reshaping the modeling of protein conformational ensembles and dynamics. A fast, scalable, and accurate representation of protein conformational ensembles could enable genome-scale studies of protein function, with broad applications in drug discovery and protein engineering. The challenges ass",
+      "keyFindings": [],
+      "limitations": "Not reported in the available source.",
+      "researchImplications": "Requires peer review against full-text study methodology.",
+      "summaryModel": "source-abstract-only",
+      "policyTier": "Policy B",
+      "clinicalSafetyFlag": false,
+      "provenanceLog": [
+        {
+          "source": "pubmed",
+          "action": "efetch_indexed",
+          "timestamp": "2026-11-18T14:40:15.546Z",
+          "fieldsUpdated": [
+            "title",
+            "authors",
+            "abstract",
+            "journal",
+            "pmid"
+          ]
+        },
+        {
+          "source": "Crossref+OpenAlex",
+          "action": "validation_Verified",
+          "timestamp": "2026-11-18T14:40:15.545Z",
+          "fieldsUpdated": [
+            "doi",
+            "title",
+            "publicationYear",
+            "journal"
+          ]
+        },
+        {
+          "source": "pubmed",
+          "action": "deduplicate_merge (Pre-fetch PMID duplicate check)",
+          "timestamp": "2026-11-18T14:40:17.145Z",
+          "fieldsUpdated": []
+        }
+      ],
+      "indexedAt": "2026-11-18T14:40:15.546Z",
+      "lastUpdated": "2026-11-18T14:40:17.145Z",
+      "reviewStatus": "pending",
+      "publicationStatus": "draft",
+      "bookmarksCount": 0,
+      "viewsCount": 0
+    }
+  ],
+  "researchTopics": [
+    {
+      "topicId": "topic-pharmacology-glp1",
+      "name": "GLP-1 Receptor Agonists & Metabolic Pharmacology",
+      "slug": "glp-1-receptor-agonists",
+      "category": "Pharmacology",
+      "description": "Clinical pharmacology, mechanism of action, pharmacokinetics, and cardiometabolic safety of incretin mimetics.",
+      "relatedTopics": [
+        "Clinical Pharmacy",
+        "Drug Safety",
+        "Diabetes Therapeutics"
+      ],
+      "synonyms": [
+        "Incretin mimetics",
+        "Semaglutide pharmacology",
+        "Tirzepatide"
+      ],
+      "keywords": [
+        "GLP-1",
+        "semaglutide",
+        "tirzepatide",
+        "pharmacokinetics",
+        "adverse events"
+      ],
+      "linkedSubjects": [
+        "Pharmacology",
+        "Clinical Pharmacy"
+      ],
+      "linkedEquipment": [
+        "hplc",
+        "dissolution-tester"
+      ],
+      "linkedCompounds": [
+        "comp-semaglutide",
+        "comp-metformin"
+      ],
+      "linkedMedicines": [
+        "med-semaglutide",
+        "med-metformin"
+      ],
+      "linkedResearch": [],
+      "contentCompleteness": 8,
+      "priorityTier": "high",
+      "lastResearchUpdate": "2026-10-04T14:39:07.088Z",
+      "enabled": true,
+      "completenessBreakdown": {
+        "requiredSectionsScore": 0,
+        "referencesScore": 0,
+        "verifiedFactsScore": 0,
+        "depthScore": 0,
+        "freshnessScore": 8
+      }
+    },
+    {
+      "topicId": "topic-pharmaceutics-lnp",
+      "name": "Lipid Nanoparticles & Targeted Drug Delivery",
+      "slug": "lipid-nanoparticles-drug-delivery",
+      "category": "Pharmaceutics",
+      "description": "Formulation engineering, ionizable lipids, stability testing, and lyophilization parameters for nanocarriers.",
+      "relatedTopics": [
+        "Biotechnology",
+        "Pharmaceutical Analysis",
+        "Formulation"
+      ],
+      "synonyms": [
+        "LNPs",
+        "Liposomal drug delivery",
+        "Nanomedicine"
+      ],
+      "keywords": [
+        "lipid nanoparticle",
+        "drug delivery",
+        "encapsulation efficiency",
+        "zeta potential"
+      ],
+      "linkedSubjects": [
+        "Pharmaceutics",
+        "Novel Drug Delivery Systems"
+      ],
+      "linkedEquipment": [
+        "hplc",
+        "uv-vis",
+        "stability-chamber"
+      ],
+      "linkedCompounds": [
+        "comp-cholesterol"
+      ],
+      "linkedMedicines": [],
+      "linkedResearch": [],
+      "contentCompleteness": 15,
+      "priorityTier": "medium",
+      "lastResearchUpdate": "2026-11-06T14:39:07.088Z",
+      "enabled": true,
+      "completenessBreakdown": {
+        "requiredSectionsScore": 0,
+        "referencesScore": 0,
+        "verifiedFactsScore": 0,
+        "depthScore": 0,
+        "freshnessScore": 15
+      }
+    },
+    {
+      "topicId": "topic-analysis-hplc-ich",
+      "name": "HPLC Method Validation & ICH Q2(R2) Impurity Profiling",
+      "slug": "hplc-method-validation-ich-q2",
+      "category": "Pharmaceutical Analysis",
+      "description": "Analytical quality by design, system suitability testing, forced degradation, and nitrosamine trace quantitation.",
+      "relatedTopics": [
+        "Regulatory Affairs",
+        "Pharmaceutical Chemistry"
+      ],
+      "synonyms": [
+        "RP-HPLC validation",
+        "AQbD",
+        "Nitrosamine LC-MS/MS"
+      ],
+      "keywords": [
+        "HPLC",
+        "ICH Q2",
+        "method validation",
+        "system suitability",
+        "impurities"
+      ],
+      "linkedSubjects": [
+        "Pharmaceutical Analysis",
+        "Quality Assurance"
+      ],
+      "linkedEquipment": [
+        "hplc",
+        "uv-vis",
+        "ftir"
+      ],
+      "linkedCompounds": [],
+      "linkedMedicines": [],
+      "linkedResearch": [
+        "paper_pmid_43042029"
+      ],
+      "contentCompleteness": 27,
+      "priorityTier": "medium",
+      "lastResearchUpdate": "2026-11-18T14:40:16.381Z",
+      "enabled": true,
+      "completenessBreakdown": {
+        "requiredSectionsScore": 0,
+        "referencesScore": 5,
+        "verifiedFactsScore": 7,
+        "depthScore": 0,
+        "freshnessScore": 15
+      }
+    },
+    {
+      "topicId": "topic-medchem-protacs",
+      "name": "Targeted Protein Degradation & PROTAC Medicinal Chemistry",
+      "slug": "protac-medicinal-chemistry",
+      "category": "Medicinal Chemistry",
+      "description": "Structure-activity relationships of heterobifunctional degraders, E3 ligase recruitment, and oral bioavailability optimization.",
+      "relatedTopics": [
+        "Pharmaceutical Chemistry",
+        "Biochemistry"
+      ],
+      "synonyms": [
+        "PROTACs",
+        "Molecular glues",
+        "Targeted protein degraders"
+      ],
+      "keywords": [
+        "PROTAC",
+        "E3 ligase",
+        "cereblon",
+        "SAR",
+        "beyond rule of 5"
+      ],
+      "linkedSubjects": [
+        "Medicinal Chemistry"
+      ],
+      "linkedEquipment": [
+        "nmr",
+        "ftir"
+      ],
+      "linkedCompounds": [],
+      "linkedMedicines": [],
+      "linkedResearch": [],
+      "contentCompleteness": 15,
+      "priorityTier": "low",
+      "lastResearchUpdate": "2026-10-29T14:39:07.088Z",
+      "enabled": true,
+      "completenessBreakdown": {
+        "requiredSectionsScore": 0,
+        "referencesScore": 0,
+        "verifiedFactsScore": 0,
+        "depthScore": 0,
+        "freshnessScore": 15
+      }
+    },
+    {
+      "topicId": "topic-pharmacovigilance-ddi",
+      "name": "CYP450 Drug-Drug Interactions & Pharmacovigilance Signals",
+      "slug": "cyp450-ddi-pharmacovigilance",
+      "category": "Drug Safety",
+      "description": "Clinical risk stratification, QT prolongation interactions, FAERS disproportionality signals, and regulatory warnings.",
+      "relatedTopics": [
+        "Pharmacology",
+        "Clinical Pharmacy",
+        "Regulatory Affairs"
+      ],
+      "synonyms": [
+        "FAERS signal detection",
+        "DDI monitoring",
+        "Adverse drug reactions"
+      ],
+      "keywords": [
+        "pharmacovigilance",
+        "drug interaction",
+        "CYP3A4",
+        "adverse reaction",
+        "FAERS"
+      ],
+      "linkedSubjects": [
+        "Pharmacology",
+        "Pharmacy Practice"
+      ],
+      "linkedEquipment": [],
+      "linkedCompounds": [
+        "comp-warfarin",
+        "comp-amiodarone"
+      ],
+      "linkedMedicines": [
+        "med-warfarin",
+        "med-atorvastatin"
+      ],
+      "linkedResearch": [],
+      "contentCompleteness": 8,
+      "priorityTier": "high",
+      "lastResearchUpdate": "2026-10-14T14:39:07.088Z",
+      "enabled": true,
+      "completenessBreakdown": {
+        "requiredSectionsScore": 0,
+        "referencesScore": 0,
+        "verifiedFactsScore": 0,
+        "depthScore": 0,
+        "freshnessScore": 8
+      }
+    }
+  ],
+  "educationalContent": [],
+  "researchUpdates": [],
+  "sourceRegistry": [
+    {
+      "sourceId": "src_pubmed",
+      "sourceName": "NCBI PubMed E-Utilities",
+      "sourceType": "literature_index",
+      "baseUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "apiEndpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+      "enabled": true,
+      "priority": 1,
+      "reliabilityCategory": "Tier 1 Authoritative",
+      "accessPolicy": "Optional API Key",
+      "rateLimit": {
+        "requestsPerSecond": 3,
+        "burstLimit": 5
+      },
+      "configuration": {
+        "db": "pubmed",
+        "retmaxDefault": 10
+      },
+      "lastSuccessfulFetch": "2026-11-18T14:41:40.921Z"
+    },
+    {
+      "sourceId": "src_crossref",
+      "sourceName": "Crossref REST API",
+      "sourceType": "doi_registry",
+      "baseUrl": "https://api.crossref.org",
+      "apiEndpoint": "https://api.crossref.org/works",
+      "enabled": true,
+      "priority": 2,
+      "reliabilityCategory": "Tier 1 Authoritative",
+      "accessPolicy": "Polite Pool Mailto",
+      "rateLimit": {
+        "requestsPerSecond": 5,
+        "burstLimit": 10
+      },
+      "configuration": {
+        "mailto": "research@rxscholar.edu"
+      },
+      "lastSuccessfulFetch": "2026-11-18T14:41:41.624Z"
+    },
+    {
+      "sourceId": "src_openalex",
+      "sourceName": "OpenAlex Scholarly Graph",
+      "sourceType": "scholarly_graph",
+      "baseUrl": "https://api.openalex.org",
+      "apiEndpoint": "https://api.openalex.org/works",
+      "enabled": true,
+      "priority": 3,
+      "reliabilityCategory": "Tier 2 Peer-Reviewed Graph",
+      "accessPolicy": "Public API",
+      "rateLimit": {
+        "requestsPerSecond": 10,
+        "burstLimit": 15
+      },
+      "configuration": {
+        "mailto": "research@rxscholar.edu"
+      },
+      "lastFailure": {
+        "timestamp": "2026-11-18T14:41:41.857Z",
+        "message": "HTTP 429"
+      }
+    },
+    {
+      "sourceId": "src_europepmc",
+      "sourceName": "Europe PMC Open Access",
+      "sourceType": "literature_index",
+      "baseUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest",
+      "apiEndpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+      "enabled": true,
+      "priority": 4,
+      "reliabilityCategory": "Tier 2 Peer-Reviewed Graph",
+      "accessPolicy": "Public API",
+      "rateLimit": {
+        "requestsPerSecond": 5,
+        "burstLimit": 10
+      },
+      "configuration": {
+        "resultType": "core"
+      }
+    },
+    {
+      "sourceId": "src_pubchem",
+      "sourceName": "NCBI PubChem PUG REST",
+      "sourceType": "chemistry",
+      "baseUrl": "https://pubchem.ncbi.nlm.nih.gov/rest/pug",
+      "apiEndpoint": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound",
+      "enabled": true,
+      "priority": 5,
+      "reliabilityCategory": "Tier 1 Authoritative",
+      "accessPolicy": "Public API",
+      "rateLimit": {
+        "requestsPerSecond": 4,
+        "burstLimit": 5
+      },
+      "configuration": {}
+    },
+    {
+      "sourceId": "src_openfda",
+      "sourceName": "openFDA Drug Safety & FAERS",
+      "sourceType": "pharmacovigilance",
+      "baseUrl": "https://api.fda.gov/drug",
+      "apiEndpoint": "https://api.fda.gov/drug/event.json",
+      "enabled": true,
+      "priority": 6,
+      "reliabilityCategory": "Tier 1 Authoritative",
+      "accessPolicy": "Public API",
+      "rateLimit": {
+        "requestsPerSecond": 4,
+        "burstLimit": 5
+      },
+      "configuration": {}
+    }
+  ],
+  "researchJobs": [
+    {
+      "jobId": "job_1795012816390_p2w31",
+      "jobType": "discovery",
+      "source": "pubmed+crossref+openalex",
+      "query": "(\"drug discovery\" OR \"drug design\") AND \"machine learning\"",
+      "startTime": "2026-11-18T14:40:16.390Z",
+      "status": "completed",
+      "progress": 100,
+      "currentStage": "completed_all_deduplicated",
+      "recordsFound": 2,
+      "recordsProcessed": 0,
+      "recordsSkipped": 2,
+      "recordsFailed": 0,
+      "duplicatesDetected": 2,
+      "contentGenerated": 0,
+      "contentPublished": 0,
+      "errors": [],
+      "deadLetters": [],
+      "checkpoints": {
+        "lastProcessedIndex": -1,
+        "candidatePmids": [
+          "43044348",
+          "43042029"
+        ],
+        "processedPmids": [
+          "43044348",
+          "43042029"
+        ]
+      },
+      "retryCount": 0,
+      "estimatedCost": 0,
+      "actualCost": 0,
+      "tokensUsed": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "triggeredBy": "ADMIN",
+      "createdAt": "2026-11-18T14:40:16.390Z",
+      "endTime": "2026-11-18T14:40:17.147Z"
+    },
+    {
+      "jobId": "job_1795012813704_06tz1",
+      "jobType": "discovery",
+      "source": "pubmed+crossref+openalex",
+      "query": "(\"drug discovery\" OR \"drug design\") AND \"machine learning\"",
+      "startTime": "2026-11-18T14:40:13.704Z",
+      "status": "paused",
+      "progress": 100,
+      "currentStage": "finished",
+      "recordsFound": 2,
+      "recordsProcessed": 2,
+      "recordsSkipped": 0,
+      "recordsFailed": 0,
+      "duplicatesDetected": 0,
+      "contentGenerated": 0,
+      "contentPublished": 0,
+      "errors": [],
+      "deadLetters": [],
+      "checkpoints": {
+        "lastProcessedIndex": 1,
+        "candidatePmids": [
+          "43044348",
+          "43042029"
+        ],
+        "processedPmids": [
+          "43044348",
+          "43042029"
+        ]
+      },
+      "retryCount": 0,
+      "estimatedCost": 0,
+      "actualCost": 0,
+      "tokensUsed": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "triggeredBy": "ADMIN",
+      "createdAt": "2026-11-18T14:40:13.704Z",
+      "endTime": "2026-11-18T14:40:16.383Z"
+    }
+  ],
+  "contentReviews": [
+    {
+      "reviewId": "rev_1795012817156_8q4c",
+      "contentId": "paper_pmid_43042029",
+      "contentType": "researchPaper",
+      "reviewerId": "ADMIN",
+      "decision": "approved",
+      "comments": "E2E Verified",
+      "previousVersion": 1,
+      "proposedVersion": 1,
+      "reviewedAt": "2026-11-18T14:40:17.156Z"
+    }
+  ],
+  "contentVersions": [],
+  "adminAuditLogs": [
+    {
+      "logId": "audit_1795012817174_fk8hl0",
+      "timestamp": "2026-11-18T14:40:17.174Z",
+      "adminId": "ADMIN",
+      "action": "JOB_PAUSED",
+      "targetCollection": "researchJobs",
+      "targetId": "job_1795012813704_06tz1",
+      "details": {
+        "query": "(\"drug discovery\" OR \"drug design\") AND \"machine learning\""
+      }
+    },
+    {
+      "logId": "audit_1795012817169_wyzvqu",
+      "timestamp": "2026-11-18T14:40:17.169Z",
+      "adminId": "ADMIN",
+      "action": "FRESHNESS_AUDIT_EXECUTED",
+      "targetCollection": "researchTopics",
+      "targetId": "all",
+      "details": {
+        "alertsFound": 2
+      }
+    },
+    {
+      "logId": "audit_1795012817157_vg5afh",
+      "timestamp": "2026-11-18T14:40:17.157Z",
+      "adminId": "ADMIN",
+      "action": "PAPER_APPROVED",
+      "targetCollection": "researchPapers",
+      "targetId": "paper_pmid_43042029",
+      "details": {
+        "publicationStatus": "published",
+        "comments": "E2E Verified"
+      }
+    },
+    {
+      "logId": "audit_1795012816383_jzbkwr",
+      "timestamp": "2026-11-18T14:40:16.383Z",
+      "adminId": "ADMIN",
+      "action": "DISCOVERY_JOB_FINISHED",
+      "targetCollection": "researchJobs",
+      "targetId": "job_1795012813704_06tz1",
+      "details": {
+        "query": "(\"drug discovery\" OR \"drug design\") AND \"machine learning\"",
+        "status": "completed",
+        "recordsFound": 2,
+        "recordsProcessed": 2,
+        "duplicatesDetected": 0,
+        "recordsFailed": 0
+      }
+    }
+  ],
+  "pubmedQueries": [
+    {
+      "queryId": "q_pharmacology_rct",
+      "name": "Clinical Pharmacology & Therapeutics",
+      "queryString": "(pharmacology[MeSH Terms] OR \"clinical pharmacy\"[Title/Abstract]) AND (\"randomized controlled trial\"[Publication Type] OR \"systematic review\"[Publication Type])",
+      "discipline": "Pharmacology",
+      "maxResults": 6,
+      "minYear": 2023,
+      "enabled": true,
+      "createdAt": "2026-11-18T14:39:07.088Z"
+    },
+    {
+      "queryId": "q_pharmaceutics_delivery",
+      "name": "Pharmaceutics & Nanocarrier Drug Delivery",
+      "queryString": "(\"drug delivery\"[Title/Abstract] OR \"lipid nanoparticle\"[Title/Abstract] OR pharmaceutics[Title/Abstract]) AND dissolution OR stability",
+      "discipline": "Pharmaceutics",
+      "maxResults": 6,
+      "minYear": 2023,
+      "enabled": true,
+      "createdAt": "2026-11-18T14:39:07.088Z"
+    },
+    {
+      "queryId": "q_pharmacovigilance_safety",
+      "name": "Drug Safety & Pharmacovigilance Alerts",
+      "queryString": "(pharmacovigilance[Title/Abstract] OR \"adverse drug reaction\"[Title/Abstract]) AND (\"drug interaction\"[Title/Abstract] OR safety)",
+      "discipline": "Drug Safety",
+      "maxResults": 6,
+      "minYear": 2023,
+      "enabled": true,
+      "createdAt": "2026-11-18T14:39:07.088Z"
+    },
+    {
+      "queryId": "q_analysis_hplc",
+      "name": "Pharmaceutical Analysis & ICH Q2 Validation",
+      "queryString": "(\"HPLC\"[Title/Abstract] OR \"method validation\"[Title/Abstract]) AND (pharmaceutical[Title/Abstract] OR impurity)",
+      "discipline": "Pharmaceutical Analysis",
+      "maxResults": 5,
+      "minYear": 2022,
+      "enabled": true,
+      "createdAt": "2026-11-18T14:39:07.088Z"
+    }
+  ],
+  "freshnessAlerts": [
+    {
+      "alertId": "fresh_topic-pharmacology-glp1",
+      "targetType": "researchTopic",
+      "targetId": "topic-pharmacology-glp1",
+      "title": "GLP-1 Receptor Agonists & Metabolic Pharmacology",
+      "priorityTier": "high",
+      "daysSinceLastUpdate": 45,
+      "thresholdDays": 30,
+      "reason": "HIGH priority topic last updated 45 days ago (threshold: 30d).",
+      "status": "open",
+      "createdAt": "2026-11-18T14:40:17.168Z"
+    },
+    {
+      "alertId": "fresh_topic-pharmacovigilance-ddi",
+      "targetType": "researchTopic",
+      "targetId": "topic-pharmacovigilance-ddi",
+      "title": "CYP450 Drug-Drug Interactions & Pharmacovigilance Signals",
+      "priorityTier": "high",
+      "daysSinceLastUpdate": 35,
+      "thresholdDays": 30,
+      "reason": "HIGH priority topic last updated 35 days ago (threshold: 30d).",
+      "status": "open",
+      "createdAt": "2026-11-18T14:40:17.169Z"
+    }
+  ],
+  "topicNotifications": [
+    {
+      "notificationId": "tnotif_1795012817157_bdf68",
+      "createdAt": "2026-11-18T14:40:17.157Z",
+      "isRead": false,
+      "topic": "Pharmacology",
+      "discipline": "Pharmacology",
+      "paperId": "paper_pmid_43042029",
+      "paperTitle": "From wastes to therapeutic treasure: phytochemistry, molecular docking, and DFT-based reactivity profiling of walnut green husk and shell.",
+      "message": "Admin approved & published: From wastes to therapeutic treasure: phytochemistry, molecular docking, and DFT-based reactivity profiling of walnut green husk and shell."
+    }
+  ],
+  "policies": {
+    "autoDiscoveryEnabled": true,
+    "autoValidationEnabled": true,
+    "autoGenerationEnabled": true,
+    "autoPublishPolicyA": true,
+    "autoPublishPolicyB": false,
+    "requireHumanReviewPolicyC": true,
+    "defaultDepth": "detailed"
+  },
+  "budgetConfig": {
+    "dailyUsdBudget": 5,
+    "monthlyUsdBudget": 75,
+    "maxPapersPerDay": 60,
+    "maxAiSummariesPerDay": 40,
+    "maxTopicExpansionsPerWeek": 15,
+    "maxBatchSize": 10,
+    "maxConcurrency": 2,
+    "autoPauseOnBudgetExhausted": true
+  },
+  "usageTracker": {
+    "dateKey": "2026-11-18",
+    "monthKey": "2026-11",
+    "dailyRequests": 0,
+    "monthlyRequests": 0,
+    "dailyInputTokens": 0,
+    "dailyOutputTokens": 0,
+    "monthlyInputTokens": 0,
+    "monthlyOutputTokens": 0,
+    "dailyEstimatedCostUsd": 0,
+    "monthlyEstimatedCostUsd": 0,
+    "dailyPapersIndexed": 2,
+    "dailySummariesGenerated": 0,
+    "weeklyTopicExpansions": 0,
+    "failedCalls": 0,
+    "retriedCalls": 0,
+    "rateLimitHits": 0,
+    "budgetPaused": false,
+    "lastUpdated": "2026-11-18T14:39:07.089Z"
+  },
+  "schedules": [
+    {
+      "scheduleId": "daily_discovery",
+      "name": "Daily Research Discovery",
+      "description": "Queries active PubMed Saved Queries, enriches with Crossref/OpenAlex, validates DOIs, classifies & queues.",
+      "enabled": false,
+      "cadence": "daily",
+      "utcHour": 2,
+      "utcMinute": 0,
+      "nextRunAt": "2026-11-19T02:00:00.000Z"
+    },
+    {
+      "scheduleId": "weekly_expansion",
+      "name": "Weekly Knowledge Expansion",
+      "description": "Audits lowest-completeness Research Topics and drafts structured Gemini educational expansions.",
+      "enabled": false,
+      "cadence": "weekly",
+      "utcHour": 3,
+      "utcMinute": 0,
+      "dayOfWeek": 0,
+      "nextRunAt": "2026-11-22T03:00:00.000Z"
+    },
+    {
+      "scheduleId": "monthly_intelligence",
+      "name": "Monthly Intelligence & Freshness Audit",
+      "description": "Runs freshness threshold checks across all topics/content and generates monthly executive intelligence brief.",
+      "enabled": false,
+      "cadence": "monthly",
+      "utcHour": 4,
+      "utcMinute": 0,
+      "dayOfMonth": 1,
+      "nextRunAt": "2026-12-01T04:00:00.000Z"
+    }
+  ]
+}

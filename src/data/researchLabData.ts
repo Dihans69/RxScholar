@@ -1,0 +1,1325 @@
+import {
+  BiologicalTarget,
+  ResearchProject,
+  LiteraturePaper,
+  FormulationProject,
+  LabNotebookEntry,
+  DataAnalysisDataset,
+} from '../types';
+
+// ====================================================
+// 1. BIOLOGICAL TARGET DATABASE (Curated & Verified)
+// ====================================================
+export const INITIAL_BIOLOGICAL_TARGETS: BiologicalTarget[] = [
+  {
+    id: 'target-hmg-coa',
+    name: '3-Hydroxy-3-Methylglutaryl-CoA Reductase',
+    geneName: 'HMGCR',
+    uniprotId: 'P04035',
+    targetType: 'Enzyme',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Endoplasmic Reticulum Membrane',
+    biologicalFunction:
+      'Rate-limiting enzyme of the mevalonate pathway, catalyzing the four-electron reduction of HMG-CoA to mevalonate using two molecules of NADPH. Essential for de novo cholesterol synthesis and isoprenoid biosynthesis.',
+    pathways: [
+      'Superpathway of Cholesterol Biosynthesis',
+      'Terpenoid Backbone Biosynthesis',
+      'Lipid Metabolism & SREBP Signaling',
+    ],
+    diseaseAssociations: [
+      'Hypercholesterolemia',
+      'Coronary Artery Atherosclerosis',
+      'Cardiovascular Disease',
+      'Familial Hyperlipidemia',
+    ],
+    knownLigands: [
+      {
+        name: 'Atorvastatin',
+        smiles: 'CC(C)C1=C(C(=C(N1CCC(CC(CC(=O)O)O)O)C2=CC=C(C=C2)F)C3=CC=CC=C3)C(=O)NC4=CC=CC=C4',
+        activityType: 'IC50',
+        value: '8.2',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+        reference: 'Istvan ES, Deisenhofer J. Science. 2001;292(5519):1160-1164',
+      },
+      {
+        name: 'Rosuvastatin',
+        activityType: 'IC50',
+        value: '5.4',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+        reference: 'McTaggart F, et al. Am J Cardiol. 2001;87(5A):28B-32B',
+      },
+      {
+        name: 'Simvastatin',
+        activityType: 'Ki',
+        value: '0.12',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Atorvastatin Calcium (Lipitor)', status: 'Approved', indication: 'Hypercholesterolemia, ASCVD prevention' },
+      { name: 'Rosuvastatin (Crestor)', status: 'Approved', indication: 'Primary Hyperlipidemia' },
+      { name: 'Pravastatin (Pravachol)', status: 'Approved', indication: 'Hyperlipidemia' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '1HWK',
+        title: 'Crystal structure of the catalytic portion of human HMG-CoA reductase complexed with Atorvastatin',
+        resolution: '2.22 Å',
+        method: 'X-ray Diffraction',
+        organism: 'Homo sapiens',
+        ligandBound: 'Atorvastatin',
+        url: 'https://www.rcsb.org/structure/1HWK',
+      },
+      {
+        pdbId: '1HW8',
+        title: 'Crystal structure of human HMG-CoA reductase with Rosuvastatin',
+        resolution: '2.10 Å',
+        method: 'X-ray Diffraction',
+        organism: 'Homo sapiens',
+        ligandBound: 'Rosuvastatin',
+        url: 'https://www.rcsb.org/structure/1HW8',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'Structural mechanism for statin inhibition of HMG-CoA reductase',
+        authors: 'Istvan ES, Deisenhofer J',
+        journal: 'Science',
+        year: 2001,
+        doi: '10.1126/science.1059341',
+        pmid: '11349148',
+      },
+    ],
+    druggabilityScore: 96,
+    validationLevel: 'High (Clinically Validated)',
+  },
+  {
+    id: 'target-cox2',
+    name: 'Prostaglandin G/H Synthase 2 (Cyclooxygenase-2)',
+    geneName: 'PTGS2',
+    uniprotId: 'P35354',
+    targetType: 'Enzyme',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Endoplasmic Reticulum & Nuclear Envelope Membrane',
+    biologicalFunction:
+      'Inducible heme-containing peroxidase enzyme responsible for converting arachidonic acid to prostaglandin H2 (PGH2), the committed precursor for pro-inflammatory prostanoids (PGE2, PGI2, TXA2). Up-regulated by cytokines and mitogens during inflammation.',
+    pathways: [
+      'Arachidonic Acid Metabolism',
+      'Inflammatory Response Pathway',
+      'Eicosanoid Signaling',
+    ],
+    diseaseAssociations: [
+      'Osteoarthritis & Rheumatoid Arthritis',
+      'Acute Musculoskeletal Pain',
+      'Colorectal Adenomatous Polyposis',
+      'Neuroinflammation',
+    ],
+    knownLigands: [
+      {
+        name: 'Celecoxib',
+        smiles: 'CC1=CC=C(C=C1)C2=CC(=NN2C3=CC=C(C=C3)S(=O)(=O)N)C(F)(F)F',
+        activityType: 'IC50',
+        value: '40',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+        reference: 'Kurumbail RG, et al. Nature. 1996;384:644-648',
+      },
+      {
+        name: 'Etoricoxib',
+        activityType: 'IC50',
+        value: '17',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Celecoxib (Celebrex)', status: 'Approved', indication: 'Osteoarthritis, Rheumatoid Arthritis, Acute Pain' },
+      { name: 'Etoricoxib (Arcoxia)', status: 'Approved', indication: 'Inflammatory Joint Disease (EMA)' },
+      { name: 'Rofecoxib (Vioxx)', status: 'Withdrawn', indication: 'Voluntarily withdrawn due to thrombotic cardiovascular risk' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '3LN1',
+        title: 'Structure of human Cyclooxygenase-2 in complex with Celecoxib',
+        resolution: '2.40 Å',
+        method: 'X-ray Diffraction',
+        organism: 'Homo sapiens',
+        ligandBound: 'Celecoxib',
+        url: 'https://www.rcsb.org/structure/3LN1',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'Structural basis for selective inhibition of cyclooxygenase-2 by anti-inflammatory agents',
+        authors: 'Kurumbail RG, Stevens AM, Gierse JK, et al.',
+        journal: 'Nature',
+        year: 1996,
+        doi: '10.1038/384644a0',
+        pmid: '8967954',
+      },
+    ],
+    druggabilityScore: 94,
+    validationLevel: 'High (Clinically Validated)',
+  },
+  {
+    id: 'target-sglt2',
+    name: 'Sodium/Glucose Cotransporter 2',
+    geneName: 'SLC5A2',
+    uniprotId: 'P31639',
+    targetType: 'Transporter',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Apical Brush Border of Renal Proximal Tubule (S1/S2 Segments)',
+    biologicalFunction:
+      'High-capacity, low-affinity sodium-dependent secondary active symporter responsible for reabsorbing approximately 90% of filtered glucose in the renal proximal tubule. Inhibition induces targeted glucosuria without stimulating insulin secretion.',
+    pathways: [
+      'Renal Glucose Reabsorption',
+      'Sodium-Glucose Symport Transport',
+      'Cardiorenal Glomerular Hemodynamics',
+    ],
+    diseaseAssociations: [
+      'Type 2 Diabetes Mellitus',
+      'Heart Failure with Reduced Ejection Fraction (HFrEF)',
+      'Chronic Kidney Disease (CKD)',
+      'Diabetic Nephropathy',
+    ],
+    knownLigands: [
+      {
+        name: 'Dapagliflozin',
+        smiles: 'C1=CC(=C(C=C1Cl)CC2=CC=C(C=C2)OCC)[C@H]3[C@@H]([C@H]([C@@H]([C@H](O3)CO)O)O)O',
+        activityType: 'IC50',
+        value: '1.1',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+        reference: 'Washburn WN. J Med Chem. 2009;52(7):1785-1794',
+      },
+      {
+        name: 'Empagliflozin',
+        activityType: 'IC50',
+        value: '3.1',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Dapagliflozin (Farxiga)', status: 'Approved', indication: 'T2DM, Heart Failure, CKD progression delay' },
+      { name: 'Empagliflozin (Jardiance)', status: 'Approved', indication: 'T2DM, HFrEF, HFpEF, CKD' },
+      { name: 'Canagliflozin (Invokana)', status: 'Approved', indication: 'T2DM, Diabetic Nephropathy' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '7VSI',
+        title: 'Cryo-EM structure of human SGLT2-MAP17 complex bound to Empagliflozin',
+        resolution: '2.90 Å',
+        method: 'Cryo-EM',
+        organism: 'Homo sapiens',
+        ligandBound: 'Empagliflozin',
+        url: 'https://www.rcsb.org/structure/7VSI',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'Structure and mechanism of human sodium-glucose cotransporter 2',
+        authors: 'Niu G, Yao D, et al.',
+        journal: 'Nature',
+        year: 2021,
+        doi: '10.1038/s41586-021-04212-9',
+        pmid: '34880493',
+      },
+    ],
+    druggabilityScore: 92,
+    validationLevel: 'High (Clinically Validated)',
+  },
+  {
+    id: 'target-egfr',
+    name: 'Epidermal Growth Factor Receptor (ErbB-1 / HER1)',
+    geneName: 'EGFR',
+    uniprotId: 'P00533',
+    targetType: 'Kinase',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Cell Surface Plasma Membrane',
+    biologicalFunction:
+      'Transmembrane receptor tyrosine kinase. Ligand binding (EGF, TGF-alpha) induces receptor homodimerization/heterodimerization, stimulating intrinsic kinase activity and autophosphorylation, activating downstream RAS-RAF-MEK-ERK and PI3K-AKT cell survival cascades.',
+    pathways: [
+      'Receptor Tyrosine Kinase Signaling',
+      'MAPK/ERK Cascade',
+      'PI3K-Akt Survival Pathway',
+    ],
+    diseaseAssociations: [
+      'Non-Small Cell Lung Cancer (NSCLC)',
+      'Colorectal Adenocarcinoma',
+      'Glioblastoma Multiforme',
+      'Head and Neck Squamous Cell Carcinoma',
+    ],
+    knownLigands: [
+      {
+        name: 'Osimertinib',
+        activityType: 'IC50',
+        value: '12',
+        unit: 'nM',
+        mechanism: 'Covalent Inhibitor',
+        reference: 'Cross DA, et al. Cancer Discov. 2014;4(9):1046-1061',
+      },
+      {
+        name: 'Gefitinib',
+        activityType: 'IC50',
+        value: '33',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Osimertinib (Tagrisso)', status: 'Approved', indication: 'EGFR T790M / exon 19 del / L858R NSCLC' },
+      { name: 'Erlotinib (Tarceva)', status: 'Approved', indication: 'EGFR mutant NSCLC' },
+      { name: 'Cetuximab (Erbitux)', status: 'Approved', indication: 'mCRC, Head & Neck Cancer' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '4I23',
+        title: 'Crystal structure of EGFR kinase domain in complex with Osimertinib (AZD9291)',
+        resolution: '2.80 Å',
+        method: 'X-ray Diffraction',
+        organism: 'Homo sapiens',
+        ligandBound: 'Osimertinib',
+        url: 'https://www.rcsb.org/structure/4I23',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'AZD9291, an irreversible EGFR TKI, overcomes T790M-mediated resistance in NSCLC',
+        authors: 'Cross DA, Ashton SE, Ghiorghiu S, et al.',
+        journal: 'Cancer Discovery',
+        year: 2014,
+        doi: '10.1158/2159-8290.CD-14-0337',
+        pmid: '24893891',
+      },
+    ],
+    druggabilityScore: 98,
+    validationLevel: 'High (Clinically Validated)',
+  },
+  {
+    id: 'target-glp1r',
+    name: 'Glucagon-Like Peptide-1 Receptor',
+    geneName: 'GLP1R',
+    uniprotId: 'P43220',
+    targetType: 'GPCR',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Plasma Membrane (Pancreatic Beta Cells, Brainstem, Hypothalamus)',
+    biologicalFunction:
+      'Class B G-protein coupled receptor. Upon incretin agonist binding, activates Gs-alpha, stimulating adenylate cyclase to elevate intracellular cAMP, promoting glucose-dependent insulin secretion, suppressing glucagon, delaying gastric emptying, and suppressing appetite.',
+    pathways: [
+      'Incretin Hormone Signaling Pathway',
+      'cAMP-PKA Dependent Exocytosis',
+      'Appetite Regulation & Hypothalamic Satiety',
+    ],
+    diseaseAssociations: [
+      'Type 2 Diabetes Mellitus',
+      'Obesity & Metabolic Syndrome',
+      'Nonalcoholic Steatohepatitis (MASH)',
+      'Cardiovascular Risk Reduction in T2D',
+    ],
+    knownLigands: [
+      {
+        name: 'Semaglutide',
+        activityType: 'EC50',
+        value: '0.38',
+        unit: 'nM',
+        mechanism: 'Agonist',
+        reference: 'Lau J, et al. J Med Chem. 2015;58(18):7370-7380',
+      },
+      {
+        name: 'Tirzepatide (Dual GLP-1/GIP)',
+        activityType: 'EC50',
+        value: '0.22',
+        unit: 'nM',
+        mechanism: 'Agonist',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Semaglutide (Ozempic / Wegovy)', status: 'Approved', indication: 'T2DM, Chronic Weight Management' },
+      { name: 'Tirzepatide (Mounjaro / Zepbound)', status: 'Approved', indication: 'T2DM, Obesity' },
+      { name: 'Liraglutide (Victoza / Saxenda)', status: 'Approved', indication: 'T2DM, Weight Management' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '6X18',
+        title: 'Cryo-EM structure of human GLP-1R in complex with Semaglutide and Gs protein',
+        resolution: '2.50 Å',
+        method: 'Cryo-EM',
+        organism: 'Homo sapiens',
+        ligandBound: 'Semaglutide peptide',
+        url: 'https://www.rcsb.org/structure/6X18',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'Structure-affinity relationships of GLP-1 receptor agonists and full agonist signaling',
+        authors: 'Zhang Y, Sun B, et al.',
+        journal: 'Cell Research',
+        year: 2020,
+        doi: '10.1038/s41422-020-0366-7',
+        pmid: '32647355',
+      },
+    ],
+    druggabilityScore: 95,
+    validationLevel: 'High (Clinically Validated)',
+  },
+  {
+    id: 'target-pde5',
+    name: 'cGMP-Specific 3\',5\'-Cyclic Phosphodiesterase (PDE5A)',
+    geneName: 'PDE5A',
+    uniprotId: 'O76074',
+    targetType: 'Enzyme',
+    organism: 'Homo sapiens (Human)',
+    cellularLocalization: 'Cytosol (Vascular Smooth Muscle, Corpus Cavernosum, Platelets)',
+    biologicalFunction:
+      'Zinc/magnesium-dependent phosphodiesterase that selectively hydrolyzes cyclic guanosine monophosphate (cGMP) into 5\'-GMP. Inhibition prevents cGMP breakdown, prolonging protein kinase G (PKG) activation, decreasing intracellular calcium, and inducing smooth muscle vasodilation.',
+    pathways: [
+      'Nitric Oxide - cGMP Signaling Pathway',
+      'Vascular Smooth Muscle Relaxation',
+      'Pulmonary Arterial Tone Regulation',
+    ],
+    diseaseAssociations: [
+      'Erectile Dysfunction',
+      'Pulmonary Arterial Hypertension (PAH)',
+      'Benign Prostatic Hyperplasia (BPH)',
+    ],
+    knownLigands: [
+      {
+        name: 'Sildenafil',
+        smiles: 'CCCC1=NN(C)C2=C1N=C(NC2=O)C3=C(OCC)C=CC(=C3)S(=O)(=O)N4CCN(C)CC4',
+        activityType: 'IC50',
+        value: '3.5',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+        reference: 'Corbin JD, Francis SH. Int J Clin Pract. 2002;56(6):453-459',
+      },
+      {
+        name: 'Tadalafil',
+        activityType: 'IC50',
+        value: '1.8',
+        unit: 'nM',
+        mechanism: 'Competitive Inhibitor',
+      },
+    ],
+    knownDrugs: [
+      { name: 'Sildenafil Citrate (Viagra / Revatio)', status: 'Approved', indication: 'Erectile Dysfunction, PAH' },
+      { name: 'Tadalafil (Cialis / Adcirca)', status: 'Approved', indication: 'ED, BPH, PAH' },
+      { name: 'Vardenafil (Levitra)', status: 'Approved', indication: 'ED' },
+    ],
+    pdbStructures: [
+      {
+        pdbId: '1UDT',
+        title: 'Crystal structure of human PDE5 catalytic domain complexed with Sildenafil',
+        resolution: '1.30 Å',
+        method: 'X-ray Diffraction',
+        organism: 'Homo sapiens',
+        ligandBound: 'Sildenafil',
+        url: 'https://www.rcsb.org/structure/1UDT',
+      },
+    ],
+    scientificLiterature: [
+      {
+        title: 'Structural basis for the selective binding of sildenafil and other inhibitors to PDE5',
+        authors: 'Sung BJ, Hwang KY, et al.',
+        journal: 'Nature',
+        year: 2003,
+        doi: '10.1038/nature01914',
+        pmid: '12955146',
+      },
+    ],
+    druggabilityScore: 97,
+    validationLevel: 'High (Clinically Validated)',
+  },
+];
+
+// ====================================================
+// 2. RESEARCH PROJECTS (Collaborative Drug Dev Hub)
+// ====================================================
+export const INITIAL_RESEARCH_PROJECTS: ResearchProject[] = [
+  {
+    id: 'proj-sglt2-dual',
+    name: 'Dual SGLT2 / DPP-4 Hybrid Inhibitors for Diabetic Nephropathy',
+    title: 'Design, Synthesis, and In Silico Evaluation of Novel Gliflozin-Gliptin Conjugates',
+    objective:
+      'Develop dual-action small molecule candidates capable of concurrent SGLT2 inhibition (renal glucose dumping) and DPP-4 blockade (incretin stabilization) with balanced nanomolar potency and renal-protective PK.',
+    researchQuestion:
+      'Can a bifunctional pharmacophore framework maintain sub-10 nM SGLT2 selectivity while overcoming metabolic instability and clearance bottlenecks?',
+    therapeuticArea: 'Metabolic & Renal Pharmacology',
+    targetId: 'target-sglt2',
+    targetName: 'Sodium/Glucose Cotransporter 2 (SGLT2) & DPP-4',
+    candidateCompoundIds: ['comp-dapagliflozin', 'comp-metformin'],
+    candidateCompounds: [
+      {
+        id: 'cand-rx-701',
+        name: 'RX-701 (C-Glucoside Pyrazolo-Gliptin Hybrid)',
+        smiles: 'CC(C)C1=NN(C2=CC=C(C=C2)F)C(=O)C1=C[C@H]3O[C@H](CO)[C@@H](O)[C@H](O)[C@H]3O',
+        formula: 'C26H31FN4O7',
+        role: 'Lead',
+      },
+      {
+        id: 'cand-rx-702',
+        name: 'RX-702 (Fluoro-phenolic bioisostere)',
+        formula: 'C25H29F2N3O7',
+        role: 'Backup',
+      },
+    ],
+    hypothesis:
+      'Incorporating a rigid pyrazole linker between the distal lipophilic aglycone and the catalytic DPP-4 cyanopyrrolidine will yield synergistic cardiorenal protection without cross-reactivity at SGLT1.',
+    references: [
+      {
+        title: 'Sodium-glucose cotransporter 2 inhibitors in cardiovascular and renal disease',
+        authors: 'Heerspink HJL, Stefansson BV, et al.',
+        journal: 'N Engl J Med',
+        year: 2020,
+        doi: '10.1056/NEJMoa2024816',
+      },
+      {
+        title: 'Structure-guided design of dual SGLT2 and DPP4 inhibitors',
+        authors: 'Xu L, Wang H, et al.',
+        journal: 'Bioorg Med Chem Lett',
+        year: 2023,
+        doi: '10.1016/j.bmcl.2023.129302',
+      },
+    ],
+    notes:
+      '### Lead Optimization Update\n- Candidate RX-701 demonstrated predicted binding affinity ΔG = -9.8 kcal/mol against SGLT2 (PDB: 7VSI).\n- In vitro microsomal clearance stability assay (human liver microsomes t1/2 > 65 min).\n- Current priority: Optimize chemical synthesis route for gram-scale pilot batch.',
+    tasks: [
+      {
+        id: 'task-101',
+        title: 'Virtual docking of RX-701 to RX-715 library against SGLT2 binding pocket',
+        stage: 'lead-optimization',
+        status: 'done',
+        priority: 'high',
+        assignedName: 'Dr. Elena Rostova',
+        dueDate: '2026-03-15',
+        completedAt: '2026-03-14',
+        tags: ['Docking', 'AutoDock', 'In Silico'],
+      },
+      {
+        id: 'task-102',
+        title: 'Perform in vitro hERG automated patch-clamp cardiotoxicity screen',
+        stage: 'preclinical',
+        status: 'in_progress',
+        priority: 'critical',
+        assignedName: 'Marcus Vance',
+        dueDate: '2026-09-30',
+        tags: ['ADME/Tox', 'hERG', 'PatchClamp'],
+      },
+      {
+        id: 'task-103',
+        title: 'Formulation feasibility testing of amorphous solid dispersion for RX-701',
+        stage: 'preclinical',
+        status: 'todo',
+        priority: 'medium',
+        assignedName: 'Sarah Jenkins',
+        dueDate: '2026-11-15',
+        tags: ['Formulation', 'Solubility', 'HPMC-AS'],
+      },
+    ],
+    results: [
+      {
+        id: 'res-201',
+        title: 'Molecular Docking & Glide Score Analysis against SGLT2',
+        category: 'in_silico',
+        evidenceType: 'Computational Prediction',
+        summary: 'Candidate RX-701 showed strong docking score of -9.8 kcal/mol with direct H-bonds to Glu99 and Gln457.',
+        metrics: {
+          'Docking Score (kcal/mol)': -9.8,
+          'Predicted Ki (nM)': 6.4,
+          'Ligand Efficiency': 0.38,
+          'SGLT2/SGLT1 Selectivity (Predicted)': 850,
+        },
+        date: '2026-03-10',
+      },
+      {
+        id: 'res-202',
+        title: 'Hepatic Microsomal Metabolic Stability Assay (Human/Rat)',
+        category: 'in_vitro',
+        evidenceType: 'Experimental Result',
+        summary: 'RX-701 demonstrated high metabolic stability in human liver microsomes with low intrinsic clearance.',
+        metrics: {
+          'Human t1/2 (min)': 68.4,
+          'Rat t1/2 (min)': 42.1,
+          'CLint (uL/min/mg protein)': 14.8,
+          'Phase I Metabolites Detected': 2,
+        },
+        date: '2026-05-22',
+      },
+    ],
+    files: [
+      {
+        id: 'file-301',
+        name: 'RX701_SGLT2_Complex_Docking_Pose.pdb',
+        type: 'pdb',
+        sizeBytes: 420000,
+        uploadedBy: 'Dr. Elena Rostova',
+        uploadedAt: '2026-03-15',
+        description: 'AutoDock Vina complex pose showing catalytic pocket coordination.',
+      },
+      {
+        id: 'file-302',
+        name: 'In_Vitro_PK_Screening_Report_v2.pdf',
+        type: 'pdf',
+        sizeBytes: 1250000,
+        uploadedBy: 'Marcus Vance',
+        uploadedAt: '2026-05-25',
+        description: 'Microsomal stability, plasma protein binding, and Caco-2 permeability results.',
+      },
+    ],
+    timeline: [
+      {
+        id: 'mile-1',
+        title: 'Hit-to-Lead Candidate Screening Complete',
+        stage: 'hit-identification',
+        targetDate: '2026-02-28',
+        completedDate: '2026-02-24',
+        status: 'completed',
+        deliverables: ['15 analogs synthesized', 'SGLT2 IC50 < 20 nM confirmed'],
+      },
+      {
+        id: 'mile-2',
+        title: 'Lead Optimization & In Vitro ADMET Characterization',
+        stage: 'lead-optimization',
+        targetDate: '2026-08-30',
+        status: 'in_progress',
+        deliverables: ['hERG IC50 > 10 uM', 'Oral bioavailability F > 40% in rodents'],
+      },
+      {
+        id: 'mile-3',
+        title: 'Preclinical Safety Tox & IND-Enabling In Vivo Studies',
+        stage: 'preclinical',
+        targetDate: '2027-04-15',
+        status: 'pending',
+        deliverables: ['GLP 28-day repeated dose tox', 'Renal histology in db/db mice'],
+      },
+    ],
+    stage: 'lead-optimization',
+    status: 'active',
+    collaborators: [
+      {
+        userId: 'user-001',
+        name: 'Dr. Elena Rostova',
+        email: 'e.rostova@rxscholar.edu',
+        role: 'owner',
+        institution: 'RxScholar Institute of Medicinal Chemistry',
+        addedAt: '2026-01-10',
+      },
+      {
+        userId: 'user-002',
+        name: 'Marcus Vance, PhD',
+        email: 'm.vance@rxscholar.edu',
+        role: 'researcher',
+        institution: 'Department of Pharmacokinetics',
+        addedAt: '2026-01-15',
+      },
+      {
+        userId: 'user-003',
+        name: 'Sarah Jenkins, M.Pharm',
+        email: 's.jenkins@rxscholar.edu',
+        role: 'contributor',
+        institution: 'Pharmaceutics & Formulation Core',
+        addedAt: '2026-02-01',
+      },
+    ],
+    ownerId: 'user-001',
+    ownerName: 'Dr. Elena Rostova',
+    ownerInstitution: 'RxScholar Institute of Medicinal Chemistry',
+    createdAt: '2026-01-10',
+    updatedAt: '2026-08-20',
+    tags: ['SGLT2', 'DPP-4', 'Lead Optimization', 'Nephrology', 'Diabetes'],
+    isPublic: true,
+  },
+  {
+    id: 'proj-nanomed-mrna',
+    name: 'Lipid Nanoparticle (LNP) Platform for Targeted Antifibrotic Delivery',
+    title: 'Formulation, Biophysical Characterization, and Cellular Uptake of Ionizable LNP Encapsulating SMAD3 siRNA',
+    objective:
+      'Engineer biodegradable ionizable lipid nanoparticles decorated with mannose-6-phosphate / vitamin A ligands to selectively transfect activated hepatic stellate cells for liver fibrosis attenuation.',
+    researchQuestion:
+      'How does microfluidic flow rate ratio (FRR) and total flow rate (TFR) impact N/P ratio encapsulation efficiency, particle size homogeneity (<80 nm, PDI < 0.1), and endosomal escape kinetics?',
+    therapeuticArea: 'Nanotechnology & Biopharmaceutics',
+    targetId: 'target-hmg-coa',
+    targetName: 'Hepatic Stellate Cell TGF-beta/SMAD3 Axis',
+    candidateCompoundIds: ['comp-curcumin'],
+    candidateCompounds: [
+      {
+        id: 'cand-lnp-01',
+        name: 'LNP-SMAD3-VA (Vitamin A Conjugated Ionizable LNP)',
+        role: 'Lead',
+      },
+    ],
+    hypothesis:
+      'Incorporating ester-cleavable ionizable amino-lipids with pKa 6.4 will provide superior hepatic tolerability, rapid in vivo clearance, and high endosomal escape efficiency over standard MC3 liposomes.',
+    references: [
+      {
+        title: 'Lipid nanoparticles for mRNA delivery',
+        authors: 'Hou X, Zaks T, Langer R, Anderson DG',
+        journal: 'Nat Rev Mater',
+        year: 2021,
+        doi: '10.1038/s41578-021-00358-0',
+      },
+    ],
+    notes:
+      '### Formulation Progress\n- Microfluidic stagger herringbone mixing successfully produced 68.2 nm LNPs.\n- Polydispersity Index (PDI) = 0.082.\n- Ribogreen encapsulation assay revealed 94.6% entrapment.',
+    tasks: [
+      {
+        id: 'task-201',
+        title: 'Microfluidic formulation of LNP batches at FRR 3:1 and 4:1',
+        stage: 'lead-optimization',
+        status: 'done',
+        priority: 'high',
+        assignedName: 'Sarah Jenkins',
+        dueDate: '2026-06-10',
+        completedAt: '2026-06-08',
+        tags: ['Microfluidics', 'LNP', 'Nano'],
+      },
+      {
+        id: 'task-202',
+        title: 'Accelerated stability testing at 4°C, 25°C, and 40°C over 90 days',
+        stage: 'preclinical',
+        status: 'in_progress',
+        priority: 'high',
+        assignedName: 'Dr. Elena Rostova',
+        dueDate: '2026-10-30',
+        tags: ['Stability', 'ICH-Q1A'],
+      },
+    ],
+    results: [
+      {
+        id: 'res-301',
+        title: 'Dynamic Light Scattering (DLS) & Zeta Potential Characterization',
+        category: 'formulation',
+        evidenceType: 'Experimental Result',
+        summary: 'Narrow monomodal size distribution (Z-average = 68.4 nm, PDI = 0.076, Zeta Potential = +2.4 mV at pH 7.4).',
+        metrics: {
+          'Z-Average Diameter (nm)': 68.4,
+          'Polydispersity Index (PDI)': 0.076,
+          'Zeta Potential (mV)': 2.4,
+          'Encapsulation Efficiency (%)': 94.8,
+        },
+        date: '2026-06-12',
+      },
+    ],
+    files: [],
+    timeline: [
+      {
+        id: 'mile-lnp-1',
+        title: 'Physicochemical & Encapsulation Optimization',
+        stage: 'lead-optimization',
+        targetDate: '2026-07-01',
+        completedDate: '2026-06-20',
+        status: 'completed',
+        deliverables: ['PDI < 0.1', 'Encapsulation > 90%'],
+      },
+      {
+        id: 'mile-lnp-2',
+        title: 'In Vitro Hepatic Stellate Transfection & Cytotoxicity',
+        stage: 'preclinical',
+        targetDate: '2026-12-15',
+        status: 'in_progress',
+        deliverables: ['LX-2 cell knockdown > 75%', 'MTT cell viability > 85%'],
+      },
+    ],
+    stage: 'lead-optimization',
+    status: 'active',
+    collaborators: [
+      {
+        userId: 'user-003',
+        name: 'Sarah Jenkins, M.Pharm',
+        email: 's.jenkins@rxscholar.edu',
+        role: 'owner',
+        institution: 'Pharmaceutics & Formulation Core',
+        addedAt: '2026-02-01',
+      },
+    ],
+    ownerId: 'user-003',
+    ownerName: 'Sarah Jenkins, M.Pharm',
+    ownerInstitution: 'Pharmaceutics & Formulation Core',
+    createdAt: '2026-02-01',
+    updatedAt: '2026-08-22',
+    tags: ['LNP', 'mRNA', 'siRNA', 'Nanomedicine', 'Fibrosis', 'Formulation'],
+    isPublic: true,
+  },
+];
+
+// ====================================================
+// 3. SCIENTIFIC LITERATURE PAPERS CATALOG
+// ====================================================
+export const INITIAL_LITERATURE_PAPERS: LiteraturePaper[] = [
+  {
+    id: 'lit-001',
+    title: 'Structure-Activity Relationship of Statins and the Molecular Basis of HMG-CoA Reductase Inhibition',
+    authors: ['Istvan, E. S.', 'Deisenhofer, J.'],
+    journal: 'Science',
+    year: 2001,
+    volumeIssue: '292(5519)',
+    pages: '1160-1164',
+    doi: '10.1126/science.1059341',
+    pmid: '11349148',
+    abstract:
+      'Statins are competitive inhibitors of 3-hydroxy-3-methylglutaryl-coenzyme A reductase (HMGR), the rate-limiting enzyme in cholesterol biosynthesis. Here we report high-resolution crystal structures of the catalytic domain of human HMGR complexed with six different statins (compactin, simvastatin, fluvastatin, cerivastatin, atorvastatin, and rosuvastatin). The statin HMG-like moiety occupies the substrate-binding pocket, whereas the hydrophobic rigid rings occupy a specialized shallow groove created by an induced conformational rearrangement of residue Leu857.',
+    keywords: ['Statins', 'HMG-CoA Reductase', 'Structure-Activity Relationship', 'Crystallography', 'Cholesterol'],
+    compoundAssociations: ['Atorvastatin', 'Rosuvastatin', 'Simvastatin', 'Pravastatin'],
+    targetAssociations: ['target-hmg-coa'],
+    diseaseAssociations: ['Hypercholesterolemia', 'Atherosclerosis', 'Coronary Heart Disease'],
+    evidenceLevel: 'Published Evidence',
+    citationCount: 1840,
+    openAccess: true,
+    originalSourceUrl: 'https://doi.org/10.1126/science.1059341',
+    tags: ['Enzyme Kinetics', 'Crystallography', 'Cardiology', 'SAR'],
+  },
+  {
+    id: 'lit-002',
+    title: 'Dapagliflozin in Patients with Chronic Kidney Disease (DAPA-CKD Trial)',
+    authors: ['Heerspink, H. J. L.', 'Stefansson, B. V.', 'Correa-Rotter, R.', 'Chertow, G. M.', 'Wheeler, D. C.'],
+    journal: 'New England Journal of Medicine',
+    year: 2020,
+    volumeIssue: '383(15)',
+    pages: '1436-1446',
+    doi: '10.1056/NEJMoa2024816',
+    pmid: '32970396',
+    abstract:
+      'Among patients with chronic kidney disease, regardless of the presence or absence of diabetes, the risk of a composite of a sustained decline in the estimated GFR of at least 50%, end-stage kidney disease, or death from renal or cardiovascular causes was significantly lower with dapagliflozin than with placebo (hazard ratio 0.61; 95% CI, 0.51 to 0.72; P<0.001).',
+    keywords: ['SGLT2 Inhibitor', 'Dapagliflozin', 'Chronic Kidney Disease', 'Renal Protection', 'Clinical Trial'],
+    compoundAssociations: ['Dapagliflozin', 'Empagliflozin'],
+    targetAssociations: ['target-sglt2'],
+    diseaseAssociations: ['Chronic Kidney Disease', 'Type 2 Diabetes', 'Diabetic Nephropathy'],
+    evidenceLevel: 'Randomized Controlled Trial',
+    citationCount: 3120,
+    openAccess: true,
+    originalSourceUrl: 'https://doi.org/10.1056/NEJMoa2024816',
+    tags: ['Nephrology', 'Phase III', 'SGLT2', 'Clinical Evidence'],
+  },
+  {
+    id: 'lit-003',
+    title: 'Lipid Nanoparticles for mRNA Delivery: Physicochemical Principles and Optimization Strategies',
+    authors: ['Hou, X.', 'Zaks, T.', 'Langer, R.', 'Anderson, D. G.'],
+    journal: 'Nature Reviews Materials',
+    year: 2021,
+    volumeIssue: '6(12)',
+    pages: '1078-1094',
+    doi: '10.1038/s41578-021-00358-0',
+    pmid: '34484732',
+    abstract:
+      'The clinical translation of messenger RNA therapeutics requires biocompatible and efficacious delivery systems that protect the fragile nucleic acid payload from enzymatic degradation while facilitating cellular entry and endosomal escape. Lipid nanoparticles (LNPs) composed of ionizable lipids, phospholipids, cholesterol, and PEGylated lipids have emerged as the leading platform.',
+    keywords: ['Lipid Nanoparticles', 'mRNA Delivery', 'Ionizable Lipids', 'Endosomal Escape', 'Formulation'],
+    compoundAssociations: ['Curcumin'],
+    targetAssociations: [],
+    diseaseAssociations: ['Infectious Diseases', 'Genetic Disorders', 'Oncology'],
+    evidenceLevel: 'Meta-Analysis',
+    citationCount: 1450,
+    openAccess: true,
+    originalSourceUrl: 'https://doi.org/10.1038/s41578-021-00358-0',
+    tags: ['Nanomedicine', 'Formulation', 'Biopharmaceutics', 'Drug Delivery'],
+  },
+  {
+    id: 'lit-004',
+    title: 'Structural Basis of Celecoxib Binding and Selective COX-2 Inhibition',
+    authors: ['Kurumbail, R. G.', 'Stevens, A. M.', 'Gierse, J. K.', 'McDonald, J. J.', 'Stegeman, R. A.'],
+    journal: 'Nature',
+    year: 1996,
+    volumeIssue: '384(6610)',
+    pages: '644-648',
+    doi: '10.1038/384644a0',
+    pmid: '8967954',
+    abstract:
+      'Cyclooxygenase exists in two distinct isoforms: constitutive COX-1 and inducible COX-2. We report the crystal structures of murine COX-2 in complex with selective diaryl heterocyclic inhibitors (including SC-58125 and celecoxib analogues). The presence of Val523 in COX-2 (in place of Ile523 in COX-1) creates a secondary hydrophobic side-pocket that accommodates the sulfonamide phenyl substituent.',
+    keywords: ['COX-2', 'Celecoxib', 'NSAID', 'Val523 Pocket', 'Selectivity'],
+    compoundAssociations: ['Aspirin', 'Paracetamol'],
+    targetAssociations: ['target-cox2'],
+    diseaseAssociations: ['Osteoarthritis', 'Rheumatoid Arthritis', 'Inflammation'],
+    evidenceLevel: 'Published Evidence',
+    citationCount: 2280,
+    openAccess: false,
+    originalSourceUrl: 'https://doi.org/10.1038/384644a0',
+    tags: ['Medicinal Chemistry', 'Structural Biology', 'Enzyme Inhibition'],
+  },
+];
+
+// ====================================================
+// 4. FORMULATION DEVELOPMENT PROJECTS
+// ====================================================
+export const INITIAL_FORMULATION_PROJECTS: FormulationProject[] = [
+  {
+    id: 'form-tab-metformin-xr',
+    title: 'Metformin Hydrochloride 500 mg Extended-Release Hydrophilic Matrix Tablets',
+    dosageForm: 'Tablets',
+    apiName: 'Metformin Hydrochloride (BCS Class III)',
+    apiDoseMg: 500,
+    targetReleaseProfile: 'Sustained / Extended Release',
+    manufacturingMethod: 'Wet Granulation (High Shear)',
+    excipients: [
+      {
+        name: 'Metformin Hydrochloride',
+        role: 'Filler / Diluent',
+        percentageWw: 62.5,
+        amountMgPerUnit: 500,
+        gradeSpec: 'USP / Ph. Eur.',
+        functionNotes: 'Active Pharmaceutical Ingredient (high water solubility, 300 mg/mL)',
+      },
+      {
+        name: 'Hypromellose (HPMC K100M Premium CR)',
+        role: 'Polymer',
+        percentageWw: 25.0,
+        amountMgPerUnit: 200,
+        gradeSpec: 'Controlled Release Grade',
+        functionNotes: 'Rate-controlling hydrophilic swellable polymer forming viscous hydrogel matrix',
+      },
+      {
+        name: 'Microcrystalline Cellulose (Avicel PH-102)',
+        role: 'Filler / Diluent',
+        percentageWw: 9.0,
+        amountMgPerUnit: 72,
+        gradeSpec: 'NF',
+        functionNotes: 'Directly compressible diluent and dry binder enhancing tablet compactibility',
+      },
+      {
+        name: 'Colloidal Silicon Dioxide (Aerosil 200)',
+        role: 'Glidant',
+        percentageWw: 1.0,
+        amountMgPerUnit: 8,
+        gradeSpec: 'Ph. Eur.',
+        functionNotes: 'Improves granule flowability during high-speed rotary tablet compression',
+      },
+      {
+        name: 'Magnesium Stearate',
+        role: 'Lubricant',
+        percentageWw: 2.5,
+        amountMgPerUnit: 20,
+        gradeSpec: 'Vegetable Grade NF',
+        functionNotes: 'Boundary lubricant preventing tablet sticking to punch faces and die walls',
+      },
+    ],
+    processParameters: {
+      'Binder Solution': 'Purified Water (12% w/w of dry mix)',
+      'Granulation Impeller Speed': '350 RPM (4 minutes)',
+      'Fluid Bed Drying Temp': '55°C (Target LOD < 1.8%)',
+      'Compression Force': '16.5 kN (Rotary Tablet Press, 19 x 9 mm Caplet)',
+    },
+    batches: [
+      {
+        batchNumber: 'MET-XR-B2601',
+        date: '2026-04-12',
+        batchSizeGrams: 5000,
+        yieldPercentage: 98.4,
+        appearance: 'White, biconvex oblong caplet tablets without surface capping or lamination',
+        manufacturingNotes: 'Granules exhibited excellent flow with Carr Index = 12.4% and Hausner Ratio = 1.14.',
+        criticalProcessParameters: { 'Main Compression Force': '16.2 kN', 'Ejection Force': '240 N' },
+      },
+    ],
+    evaluationParameters: {
+      hardnessN: 145,
+      friabilityPercent: 0.18,
+      disintegrationTimeMin: 480,
+      assayPercent: 99.8,
+      pHValue: 6.8,
+    },
+    stabilityStudies: [
+      {
+        condition: '40°C / 75% RH (Accelerated Stress)',
+        timePointMonths: 3,
+        assayRemainingPercent: 99.2,
+        appearanceObservation: 'Conforms to specification. No tablet swelling or discoloration.',
+        impurityLevelPercent: 0.04,
+        dissolutionStatus: 'Within F2 similarity limits (f2 = 72.4 vs Initial)',
+      },
+      {
+        condition: '25°C / 60% RH (Real-time Long Term)',
+        timePointMonths: 6,
+        assayRemainingPercent: 99.7,
+        appearanceObservation: 'No physical change detected.',
+        impurityLevelPercent: 0.02,
+        dissolutionStatus: 'Conforms to USP extended release specification.',
+      },
+    ],
+    dissolutionProfile: [
+      { timeMinutes: 60, percentReleased: 24.5, stdDevPercent: 1.8 },
+      { timeMinutes: 120, percentReleased: 42.1, stdDevPercent: 2.1 },
+      { timeMinutes: 240, percentReleased: 65.8, stdDevPercent: 2.4 },
+      { timeMinutes: 480, percentReleased: 88.4, stdDevPercent: 1.9 },
+      { timeMinutes: 600, percentReleased: 96.2, stdDevPercent: 1.2 },
+    ],
+    kineticModel: 'Higuchi',
+    kineticR2: 0.9942,
+    safetyDisclaimer:
+      'Educational formulation research record. Formulation performance is simulated/bench-scale and does not constitute cGMP clinical lot release without full analytical validation and bioequivalence verification.',
+    notes:
+      'Linear square root of time release kinetics (Higuchi model R2 = 0.9942) confirms matrix diffusion-controlled drug release through the swollen HPMC hydrogel boundary.',
+    createdAt: '2026-04-10',
+    updatedAt: '2026-08-18',
+  },
+  {
+    id: 'form-nano-curcumin-sedds',
+    title: 'Self-Nanoemulsifying Drug Delivery System (SNEDDS) of Curcumin',
+    dosageForm: 'Nanoparticles',
+    apiName: 'Curcumin (BCS Class IV)',
+    apiDoseMg: 50,
+    targetReleaseProfile: 'Immediate Release',
+    manufacturingMethod: 'High-Pressure Homogenization',
+    excipients: [
+      {
+        name: 'Curcumin 95% Pure Extract',
+        role: 'Filler / Diluent',
+        percentageWw: 5.0,
+        amountMgPerUnit: 50,
+        gradeSpec: 'Standardized Extract',
+        functionNotes: 'Lipophilic polyphenol active ingredient (water solubility < 11 ng/mL)',
+      },
+      {
+        name: 'Capryol 90 (Propylene Glycol Monocaprylate)',
+        role: 'Lipid',
+        percentageWw: 30.0,
+        amountMgPerUnit: 300,
+        gradeSpec: 'Ph. Eur.',
+        functionNotes: 'Oily lipid phase providing maximum solubility for lipophilic curcumin core',
+      },
+      {
+        name: 'Kolliphor EL (Polyoxyl 35 Castor Oil / Cremophor EL)',
+        role: 'Surfactant',
+        percentageWw: 45.0,
+        amountMgPerUnit: 450,
+        gradeSpec: 'USP / NF',
+        functionNotes: 'Non-ionic hydrophilic surfactant (HLB 12-14) facilitating spontaneous nano-emulsification',
+      },
+      {
+        name: 'Transcutol P (Diethylene Glycol Monoethyl Ether)',
+        role: 'Co-solvent',
+        percentageWw: 20.0,
+        amountMgPerUnit: 200,
+        gradeSpec: 'High Purity Grade',
+        functionNotes: 'Co-surfactant / solubilizer lowering interfacial tension and enhancing stability',
+      },
+    ],
+    processParameters: {
+      'Mixing Temperature': '45°C under continuous vortex (15 min)',
+      'Emulsification Dilution': '1:100 in 0.1 N HCl (Simulated Gastric Fluid)',
+      'Self-Emulsification Time': '< 45 seconds under mild gentle agitation',
+    },
+    batches: [
+      {
+        batchNumber: 'CUR-SNEDDS-2601',
+        date: '2026-05-18',
+        batchSizeGrams: 1000,
+        yieldPercentage: 99.1,
+        appearance: 'Clear, isotropic, transparent reddish-orange liquid pre-concentrate',
+        manufacturingNotes: 'Spontaneous nanoemulsion generated in aqueous media with bluish opalescence.',
+        criticalProcessParameters: { 'Self-Emulsification Rate': '32 seconds', 'Cloud Point': '72°C' },
+      },
+    ],
+    evaluationParameters: {
+      dropletSizeNm: 34.8,
+      polydispersityIndexPDI: 0.112,
+      zetaPotentialMv: -18.4,
+      encapsulationEfficiencyPercent: 98.6,
+      assayPercent: 99.4,
+    },
+    stabilityStudies: [
+      {
+        condition: '25°C / 60% RH (Real-time Long Term)',
+        timePointMonths: 3,
+        assayRemainingPercent: 98.8,
+        appearanceObservation: 'Clear isotropic liquid. No phase separation, creaming, or drug precipitation.',
+        impurityLevelPercent: 0.08,
+        dissolutionStatus: 'Maintained nanometer droplet size (36.2 nm)',
+      },
+    ],
+    dissolutionProfile: [
+      { timeMinutes: 5, percentReleased: 78.4, stdDevPercent: 3.2 },
+      { timeMinutes: 15, percentReleased: 94.2, stdDevPercent: 2.1 },
+      { timeMinutes: 30, percentReleased: 98.6, stdDevPercent: 1.4 },
+      { timeMinutes: 60, percentReleased: 99.1, stdDevPercent: 0.8 },
+    ],
+    kineticModel: 'First-Order',
+    kineticR2: 0.988,
+    safetyDisclaimer:
+      'Investigational formulation profile. Solubilization does not guarantee clinical efficacy or toxicology safety without preclinical pharmacokinetic verification.',
+    notes:
+      'Droplet size < 40 nm achieved with complete in vitro drug release (>98%) within 30 minutes in simulated gastric fluid, representing a 28-fold dissolution enhancement over unformulated crystalline curcumin.',
+    createdAt: '2026-05-15',
+    updatedAt: '2026-08-20',
+  },
+];
+
+// ====================================================
+// 5. ELECTRONIC LAB NOTEBOOK (ELN) ENTRIES
+// ====================================================
+export const INITIAL_LAB_NOTEBOOK_ENTRIES: LabNotebookEntry[] = [
+  {
+    id: 'eln-exp-2026-084',
+    experimentId: 'EXP-2026-084',
+    projectId: 'proj-sglt2-dual',
+    projectName: 'Dual SGLT2 / DPP-4 Hybrid Inhibitors for Diabetic Nephropathy',
+    title: 'In Vitro Turbidimetric Solubility & LogD7.4 Determination of Lead Candidate RX-701',
+    date: '2026-06-18',
+    objective:
+      'Quantify the thermodynamic equilibrium aqueous solubility (pH 1.2, 4.5, 6.8, and 7.4) and shake-flask octanol-water partition coefficient (LogD7.4) of synthesized candidate RX-701 batch 03.',
+    materials: [
+      {
+        item: 'RX-701 Free Base (Batch 03)',
+        lotNumber: 'LOT-RX701-B03',
+        purityGrade: '98.8% HPLC purity',
+        supplier: 'RxScholar Medicinal Chem Core',
+        quantityUsed: '45.0 mg',
+      },
+      {
+        item: '1-Octanol (HPLC Grade)',
+        casOrCatalogNumber: '111-87-5',
+        supplier: 'Sigma-Aldrich',
+        lotNumber: 'SHBM8921',
+        purityGrade: '>99.5%',
+        quantityUsed: '50.0 mL',
+      },
+      {
+        item: 'Phosphate Buffered Saline (PBS) pH 7.4',
+        supplier: 'Thermo Fisher Scientific',
+        lotNumber: '254109',
+        purityGrade: 'Bioreagent',
+        quantityUsed: '100.0 mL',
+      },
+    ],
+    methodReferenceSOP: 'SOP-ADME-014: Shake-Flask Equilibrium Solubility & Partition Coefficient Protocol',
+    procedureSteps: [
+      '1. Weighed 5.0 mg of RX-701 powder into 4 separate amber glass vials with PTFE-lined screw caps.',
+      '2. Dispensed 2.0 mL of pre-saturated buffer solutions (pH 1.2 HCl, pH 4.5 Acetate, pH 6.8 Phosphate, pH 7.4 PBS) into respective vials.',
+      '3. Placed vials on an orbital thermo-shaker at 37.0 ± 0.5°C and 250 RPM for 24 hours to achieve thermodynamic equilibrium.',
+      '4. Centrifuged suspensions at 14,000 RPM (20,800 x g) for 15 minutes to pellet insoluble excess solid.',
+      '5. Filtered supernatant through 0.22 um PTFE syringe filters with rejection of initial 0.5 mL.',
+      '6. Diluted filtrate 1:10 in mobile phase and quantified via reverse-phase HPLC-UV at 254 nm.',
+    ],
+    observations:
+      'RX-701 showed slight turbidity in pH 1.2 buffer that cleared partially upon agitation. No visual precipitation observed in pH 6.8 or 7.4 PBS after 24 hours at 37°C.',
+    measurements: [
+      { parameter: 'Solubility at pH 1.2 (SGF)', value: '0.42', unit: 'mg/mL', instrument: 'Agilent 1260 Infinity HPLC' },
+      { parameter: 'Solubility at pH 4.5 (Acetate)', value: '0.28', unit: 'mg/mL', instrument: 'Agilent 1260 Infinity HPLC' },
+      { parameter: 'Solubility at pH 6.8 (Phosphate)', value: '0.19', unit: 'mg/mL', instrument: 'Agilent 1260 Infinity HPLC' },
+      { parameter: 'Solubility at pH 7.4 (PBS)', value: '0.18', unit: 'mg/mL', instrument: 'Agilent 1260 Infinity HPLC' },
+      { parameter: 'Shake-Flask LogD7.4', value: '2.34', unit: 'Log units', instrument: 'UV-Vis Spectrophotometer' },
+    ],
+    calculations:
+      'LogD7.4 = Log10(Concentration in 1-Octanol / Concentration in PBS pH 7.4) = Log10(184.2 ug/mL / 0.84 ug/mL) = Log10(219.28) = 2.34.',
+    conclusions:
+      'RX-701 displays favorable drug-like lipophilicity (LogD7.4 = 2.34) and moderate aqueous solubility (0.18 mg/mL at pH 7.4), placing it within the optimal physicochemical envelope for oral absorption without requiring extreme surfactant formulation solubilization.',
+    researcherNotes:
+      'Data will be incorporated into the Preclinical Investigational Brochure Module 3.2.P for candidate RX-701.',
+    status: 'Completed',
+    author: 'Marcus Vance, PhD',
+    authorEmail: 'm.vance@rxscholar.edu',
+    witnessName: 'Dr. Elena Rostova',
+    witnessDate: '2026-06-20',
+    version: 2,
+    history: [
+      {
+        version: 1,
+        editedAt: '2026-06-18T16:45:00Z',
+        editorName: 'Marcus Vance, PhD',
+        summaryOfChanges: 'Initial entry created with HPLC raw chromatogram integration values.',
+      },
+      {
+        version: 2,
+        editedAt: '2026-06-19T10:15:00Z',
+        editorName: 'Marcus Vance, PhD',
+        summaryOfChanges: 'Added LogD7.4 calculations and final conclusion with peer review request.',
+      },
+    ],
+    createdAt: '2026-06-18',
+    updatedAt: '2026-06-19',
+  },
+];
+
+// ====================================================
+// 6. DATA ANALYSIS DATASETS & PRESETS
+// ====================================================
+export const INITIAL_DATA_ANALYSIS_DATASETS: DataAnalysisDataset[] = [
+  {
+    id: 'dataset-dose-response-01',
+    title: 'In Vitro SGLT2 Concentration-Inhibition Assay (RX-701 vs Dapagliflozin)',
+    analysisType: 'dose-response',
+    inputDataPoints: [
+      { logConc: -10.0, response: 98.4 },
+      { logConc: -9.5, response: 95.2 },
+      { logConc: -9.0, response: 88.6 },
+      { logConc: -8.5, response: 68.2 },
+      { logConc: -8.0, response: 34.5 },
+      { logConc: -7.5, response: 12.8 },
+      { logConc: -7.0, response: 4.2 },
+      { logConc: -6.5, response: 1.1 },
+      { logConc: -6.0, response: 0.4 },
+    ],
+    results: {
+      doseResponse: {
+        logEC50: -8.19,
+        ec50: 6.45, // nM
+        top: 99.2,
+        bottom: 0.6,
+        hillSlope: -1.08,
+        rSquared: 0.9968,
+        curvePoints: [],
+      },
+    },
+    interpretation:
+      'Sigmoidal four-parameter logistic (4PL) regression fit indicates a high-affinity inhibitory potency of IC50 = 6.45 nM with steep Hill slope (-1.08), indicating typical 1:1 competitive binding stoichiometry.',
+    assumptionsAndDisclaimer:
+      'Statistical curve fitting assumes non-cooperative single-site binding under steady-state equilibrium. Results represent in vitro cellular transport assays and cannot be directly extrapolated to in vivo human clearance without pharmacodynamic modeling.',
+    createdAt: '2026-07-02',
+  },
+  {
+    id: 'dataset-dissolution-f2',
+    title: 'Comparative Dissolution & f2 Similarity Testing (Test Batch vs Reference Metformin XR)',
+    analysisType: 'dissolution-f2',
+    inputDataPoints: [
+      { timeMinutes: 60, testRelease: 24.5, refRelease: 26.0 },
+      { timeMinutes: 120, testRelease: 42.1, refRelease: 44.8 },
+      { timeMinutes: 240, testRelease: 65.8, refRelease: 68.2 },
+      { timeMinutes: 480, testRelease: 88.4, refRelease: 90.1 },
+      { timeMinutes: 600, testRelease: 96.2, refRelease: 97.4 },
+    ],
+    results: {
+      dissolutionF2: {
+        f1DifferenceFactor: 3.42,
+        f2SimilarityFactor: 76.84,
+        isSimilar: true,
+        timePointsCompared: 5,
+      },
+    },
+    interpretation:
+      'Calculated f2 similarity factor is 76.84 (f2 ≥ 50) and difference factor f1 is 3.42 (f1 ≤ 15), demonstrating dissolution profile bio-equivalence between the test batch and the FDA innovator reference standard.',
+    assumptionsAndDisclaimer:
+      'Complies with FDA/EMA guidelines for in vitro dissolution similarity (f2 calculation requires RSD < 20% at early time points and < 10% at later time points).',
+    createdAt: '2026-07-15',
+  },
+];
+
+// ====================================================
+// 7. DRUG DISCOVERY STAGE GUIDELINES (Educational)
+// ====================================================
+export const DRUG_DISCOVERY_STAGES_GUIDE = [
+  {
+    id: 'disease',
+    number: 1,
+    title: 'Disease Selection & Pathophysiology',
+    description:
+      'Identify unmet medical needs, clinical burden, patient populations, and underlying cellular/genetic dysfunction.',
+    keyActivities: [
+      'Epidemiological burden & patient segmentation',
+      'Pathophysiological signaling cascade mapping',
+      'Genomic & proteomic disease biomarkers',
+      'Current standard of care evaluation',
+    ],
+    milestone: 'Targeted Therapeutic Product Profile (TPP) Drafted',
+  },
+  {
+    id: 'target',
+    number: 2,
+    title: 'Target Identification',
+    description:
+      'Pinpoint biological macromolecules (enzymes, GPCRs, ion channels, kinases) driving disease progression.',
+    keyActivities: [
+      'Genome-wide association studies (GWAS)',
+      'RNA-Seq & differential expression profiling',
+      'CRISPR-Cas9 functional genetic screens',
+      'Druggability assessment & pocket volume analysis',
+    ],
+    milestone: 'Primary Biological Target Nominated',
+  },
+  {
+    id: 'target-validation',
+    number: 3,
+    title: 'Target Validation',
+    description:
+      'Confirm that modulating the chosen target produces the expected therapeutic phenotype in disease models.',
+    keyActivities: [
+      'Genetic knock-in / knock-out mouse models',
+      'Small-interfering RNA (siRNA) gene silencing',
+      'Pharmacological tool compound engagement',
+      'Assay development (HTS fluorescent/luminescent assays)',
+    ],
+    milestone: 'Target Confirmed Disease Driver with Assays Ready',
+  },
+  {
+    id: 'compound-search',
+    number: 4,
+    title: 'Compound Search & High-Throughput Screening',
+    description:
+      'Screen chemical libraries (physical or virtual in silico) to detect molecules with measurable binding affinity.',
+    keyActivities: [
+      'Virtual screening of multi-million compound libraries',
+      'High-Throughput Screening (HTS) of 100k+ physical compounds',
+      'DNA-Encoded Library (DEL) selection',
+      'Fragment-Based Drug Discovery (FBDD) via Surface Plasmon Resonance (SPR)',
+    ],
+    milestone: 'Primary Hit Molecules Identified (IC50 < 10 uM)',
+  },
+  {
+    id: 'lead-identification',
+    number: 5,
+    title: 'Lead Identification (Hit-to-Lead)',
+    description:
+      'Verify hit authenticity, eliminate false positives (PAINS), and synthesize preliminary analogues for confirmed SAR.',
+    keyActivities: [
+      'Chemoinformatic PAINS and aggregator filtering',
+      'Dose-response curve confirmation & selectivity assays',
+      'Orthogonal biophysical binding (ITC, NMR, X-ray)',
+      'Basic Lipinski Rule of 5 assessment',
+    ],
+    milestone: 'Confirmed Chemical Series with Reproducible SAR',
+  },
+  {
+    id: 'lead-optimization',
+    number: 6,
+    title: 'Lead Optimization',
+    description:
+      'Iteratively modify functional groups to maximize on-target potency (IC50 < 10 nM), selectivity, and drug-likeness.',
+    keyActivities: [
+      'Structure-Based Drug Design (SBDD) and crystallographic docking',
+      'Bioisosteric functional group replacements',
+      'In vitro ADME screening (microsomal stability, Caco-2 permeability)',
+      'hERG patch-clamp & Ames mutagenicity testing',
+    ],
+    milestone: 'Clinical Candidate Nominated for Preclinical Development',
+  },
+  {
+    id: 'adme-tox',
+    number: 7,
+    title: 'ADME & Toxicology Profiling',
+    description:
+      'Comprehensive in vitro and in vivo pharmacokinetic, metabolic, and safety toxicity characterization.',
+    keyActivities: [
+      'CYP450 inhibition & induction phenotyping',
+      'Plasma protein binding & volume of distribution (Vd)',
+      'In vivo rodent and non-rodent pharmacokinetic profiles',
+      'Maximum Tolerated Dose (MTD) & safety pharmacology battery',
+    ],
+    milestone: 'Complete Safety Envelope and PK/PD Models Established',
+  },
+  {
+    id: 'preclinical',
+    number: 8,
+    title: 'Preclinical In Vivo Research',
+    description:
+      'Validate in vivo efficacy in disease animal models and execute GLP safety toxicology studies for regulatory filing.',
+    keyActivities: [
+      'Animal efficacy studies (disease animal models)',
+      'GLP 28-day repeated dose toxicology in two species',
+      'Formulation scaling & CMC batch manufacturing',
+      'Investigational New Drug (IND) application assembly',
+    ],
+    milestone: 'IND Regulatory Submission Approved by Health Authorities',
+  },
+  {
+    id: 'clinical',
+    number: 9,
+    title: 'Clinical Development & Regulatory Approval',
+    description:
+      'Evaluate safety, dosage, pharmacokinetics, and therapeutic efficacy across Phase I, Phase II, and Phase III human trials.',
+    keyActivities: [
+      'Phase I: First-in-Human safety, tolerability, PK/PD (Healthy volunteers)',
+      'Phase II: Proof of concept & dose-ranging in patient cohort',
+      'Phase III: Large multi-center randomized controlled trials (RCTs)',
+      'New Drug Application (NDA / BLA / MAA) submission and review',
+    ],
+    milestone: 'Marketing Authorization & Post-Market Surveillance (Phase IV)',
+  },
+];

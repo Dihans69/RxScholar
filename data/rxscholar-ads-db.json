@@ -1,0 +1,264 @@
+{
+  "settings": {
+    "id": "global",
+    "masterEnabled": true,
+    "hideForAdmins": false,
+    "hideOnAuthModals": true,
+    "maxAdsPerPage": 3,
+    "rotationStrategy": "priority",
+    "defaultDisclosureLabel": "Sponsored",
+    "trackImpressions": true,
+    "trackClicks": true,
+    "googleAdsenseEnabled": false,
+    "googleAdClientId": "",
+    "googleTestMode": true,
+    "metaAdsEnabled": false,
+    "metaPixelId": "",
+    "metaAppId": "",
+    "metaDefaultPlacementId": "",
+    "metaAutoTrackEvents": true,
+    "defaultUtmSource": "rxscholar",
+    "defaultUtmMedium": "display",
+    "defaultRelAttribute": "sponsored noopener noreferrer",
+    "placements": {
+      "global-top-banner": {
+        "placement": "global-top-banner",
+        "label": "Global Top Banner",
+        "description": "Horizontal strip above the active page content inside the main viewport.",
+        "recommendedSize": "728×90 / Responsive Leaderboard",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "home-feed-top": {
+        "placement": "home-feed-top",
+        "label": "Home Feed Spotlight",
+        "description": "Appears on the Home Dashboard between Subject Disciplines and Research Spotlight.",
+        "recommendedSize": "970×90 / Full-Width Banner",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "home-sidebar": {
+        "placement": "home-sidebar",
+        "label": "Home Right Column Card",
+        "description": "Compact card in the Home right-side column below Study Statistics.",
+        "recommendedSize": "300×250 Medium Rectangle",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "sidebar-card": {
+        "placement": "sidebar-card",
+        "label": "Navigation Sidebar Promo",
+        "description": "Slim promotional card inside the left navigation sidebar.",
+        "recommendedSize": "220×140 Compact Card",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "notes-inline": {
+        "placement": "notes-inline",
+        "label": "Notes & Study Inline Slot",
+        "description": "Renders inside the Study Notes directory and monograph reader views.",
+        "recommendedSize": "728×90 / Native Card",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "compound-detail": {
+        "placement": "compound-detail",
+        "label": "Compound Database Slot",
+        "description": "Displays within the Chemical Compound Database and compound detail views.",
+        "recommendedSize": "728×90 / Native Card",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "medicine-detail": {
+        "placement": "medicine-detail",
+        "label": "Medicine Database Slot",
+        "description": "Displays within the Medicine Database and clinical monograph views.",
+        "recommendedSize": "728×90 / Native Card",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "search-results": {
+        "placement": "search-results",
+        "label": "Universal Search Results Slot",
+        "description": "Sponsored placement displayed above or alongside search results.",
+        "recommendedSize": "728×90 / Sponsored Link Bar",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "footer-banner": {
+        "placement": "footer-banner",
+        "label": "Pre-Footer Banner",
+        "description": "Full-width banner positioned cleanly above the global site footer.",
+        "recommendedSize": "970×90 / Responsive Leaderboard",
+        "enabled": true,
+        "maxAds": 1
+      },
+      "sticky-bottom-bar": {
+        "placement": "sticky-bottom-bar",
+        "label": "Dismissible Sticky Bottom Bar",
+        "description": "Compact floating promotional strip at the bottom of the viewport (<=15% height).",
+        "recommendedSize": "Compact Strip (Max 64px height)",
+        "enabled": false,
+        "maxAds": 1
+      }
+    },
+    "updatedAt": "2026-11-18T17:02:47.231Z",
+    "updatedBy": "SYSTEM"
+  },
+  "campaigns": [
+    {
+      "id": "ad-custom-gpat-prep",
+      "name": "GPAT & NAPLEX High-Yield Clinical Compendium",
+      "type": "custom-banner",
+      "status": "active",
+      "placements": [
+        "home-feed-top",
+        "notes-inline"
+      ],
+      "targetTabs": [
+        "all"
+      ],
+      "targetRoles": [
+        "all"
+      ],
+      "priority": 90,
+      "weight": 5,
+      "dismissible": true,
+      "openInNewTab": false,
+      "disclosureLabel": "Featured Partner",
+      "headline": "Accelerate GPAT & NAPLEX Mastery with Live Compendial Case Drills",
+      "description": "Explore high-yield clinical pharmacology decks, USP/BP monographs, and interactive DDI screening simulations curated for pharmacy scholars.",
+      "ctaText": "Launch Exam Prep",
+      "destinationUrl": "#exam-prep",
+      "iconEmoji": "🎓",
+      "layoutVariant": "banner",
+      "backgroundColor": "#0f172a",
+      "textColor": "#f8fafc",
+      "accentColor": "#2563eb",
+      "borderColor": "#1e3a8a",
+      "linkId": "RX-GPAT-2026",
+      "relAttribute": "sponsored noopener noreferrer",
+      "utmSource": "rxscholar",
+      "utmMedium": "banner",
+      "utmCampaign": "gpat_prep_spotlight",
+      "impressions": 1,
+      "clicks": 0,
+      "createdAt": "2026-11-18T17:02:47.231Z",
+      "updatedAt": "2026-11-18T17:02:47.231Z",
+      "createdBy": "SYSTEM"
+    },
+    {
+      "id": "ad-link-medchem-reference",
+      "name": "Sponsored Link: PubChem & USP Reference Directory",
+      "type": "link-ad",
+      "status": "active",
+      "placements": [
+        "search-results",
+        "compound-detail",
+        "medicine-detail"
+      ],
+      "targetTabs": [
+        "all"
+      ],
+      "targetRoles": [
+        "all"
+      ],
+      "priority": 80,
+      "weight": 4,
+      "dismissible": true,
+      "openInNewTab": true,
+      "disclosureLabel": "Sponsored Link",
+      "headline": "Official PubChem PUG & USP-NF Molecular Monograph Lookup",
+      "description": "Verify canonical SMILES, exact mass, and compendial assay limits directly from authoritative chemical registries.",
+      "ctaText": "Open Registry →",
+      "destinationUrl": "https://pubchem.ncbi.nlm.nih.gov/",
+      "iconEmoji": "🧪",
+      "layoutVariant": "compact",
+      "backgroundColor": "#eff6ff",
+      "textColor": "#0f172a",
+      "accentColor": "#1d4ed8",
+      "borderColor": "#bfdbfe",
+      "linkId": "LNK-PUBCHEM-REF",
+      "relAttribute": "sponsored noopener noreferrer",
+      "utmSource": "rxscholar",
+      "utmMedium": "text_link",
+      "utmCampaign": "compendial_lookup",
+      "impressions": 0,
+      "clicks": 0,
+      "createdAt": "2026-11-18T17:02:47.231Z",
+      "updatedAt": "2026-11-18T17:02:47.231Z",
+      "createdBy": "SYSTEM"
+    },
+    {
+      "id": "ad-google-adsense-leaderboard",
+      "name": "Google AdSense — Responsive Leaderboard Template",
+      "type": "google-ads",
+      "status": "paused",
+      "placements": [
+        "global-top-banner",
+        "footer-banner"
+      ],
+      "targetTabs": [
+        "all"
+      ],
+      "targetRoles": [
+        "all"
+      ],
+      "priority": 70,
+      "weight": 5,
+      "dismissible": true,
+      "openInNewTab": true,
+      "disclosureLabel": "Advertisement",
+      "headline": "Google AdSense Display Unit",
+      "description": "Configure your ca-pub Publisher ID and Slot ID in the editor to serve live Google Ads.",
+      "ctaText": "Learn More",
+      "destinationUrl": "",
+      "layoutVariant": "banner",
+      "googleAdClientId": "",
+      "googleAdSlotId": "",
+      "googleAdFormat": "auto",
+      "googleFullWidthResponsive": true,
+      "impressions": 0,
+      "clicks": 0,
+      "createdAt": "2026-11-18T17:02:47.231Z",
+      "updatedAt": "2026-11-18T17:02:47.231Z",
+      "createdBy": "SYSTEM"
+    },
+    {
+      "id": "ad-meta-audience-card",
+      "name": "Meta Ads — Sidebar Audience Network Template",
+      "type": "meta-ads",
+      "status": "paused",
+      "placements": [
+        "home-sidebar",
+        "sidebar-card"
+      ],
+      "targetTabs": [
+        "all"
+      ],
+      "targetRoles": [
+        "all"
+      ],
+      "priority": 65,
+      "weight": 4,
+      "dismissible": true,
+      "openInNewTab": true,
+      "disclosureLabel": "Sponsored",
+      "headline": "Meta Audience Network Placement",
+      "description": "Enter your Meta Pixel ID and Placement ID to activate Meta Ads delivery & conversion tracking.",
+      "ctaText": "Explore Offer",
+      "destinationUrl": "",
+      "layoutVariant": "standard",
+      "metaPixelId": "",
+      "metaAppId": "",
+      "metaPlacementId": "",
+      "metaAdFormat": "native",
+      "metaEventName": "ViewContent",
+      "impressions": 0,
+      "clicks": 0,
+      "createdAt": "2026-11-18T17:02:47.231Z",
+      "updatedAt": "2026-11-18T17:02:47.231Z",
+      "createdBy": "SYSTEM"
+    }
+  ]
+}

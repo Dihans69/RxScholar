@@ -1,0 +1,3258 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-:.]+$');
+    }
+
+    function hasAdminClaim() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        request.auth.token.superAdmin == true
+      );
+    }
+
+    function hasActiveAdminProfile() {
+      return hasAdminClaim() &&
+        exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.superAdmin == true &&
+        exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.status == 'active' &&
+        get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.adminRole == 'super_admin';
+    }
+
+    function hasAdminPermission(perm) {
+      return isSuperAdmin() || (
+        hasActiveAdminProfile() &&
+        get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.permissions[perm] == true
+      );
+    }
+
+    function isValidNewUserDoc(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'accountStatus']) &&
+        data.uid == uid &&
+        data.email is string &&
+        data.role == 'user' &&
+        data.accountStatus == 'active' &&
+        (!data.keys().hasAny(['membership']) || (
+          data.membership is map &&
+          data.membership.planId == 'free' &&
+          data.membership.status == 'active'
+        ));
+    }
+
+    function isSafeUserSelfUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'displayName',
+        'photoURL',
+        'preferences',
+        'institution',
+        'specialization',
+        'yearOfStudy',
+        'bio',
+        'savedItemIds',
+        'mcqsCompletedCount',
+        'mcqsCorrectCount',
+        'reputationPoints',
+        'lastActiveAt',
+        'lastLoginAt',
+        'updatedAt'
+      ]);
+    }
+
+    function isValidEducationalContent(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
+        data.slug is string && data.slug.size() > 0 &&
+        data.category is string && data.category.size() > 0 &&
+        data.status in ['draft', 'pending_review', 'published', 'archived'] &&
+        data.version is number && data.version >= 1;
+    }
+
+    function isValidAdCampaign(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.type in ['custom-banner', 'link-ad', 'google-ads', 'meta-ads', 'html-embed'] &&
+        data.status in ['active', 'paused', 'scheduled'] &&
+        data.placements is list && data.placements.size() >= 1 && data.placements.size() <= 12 &&
+        data.targetTabs is list && data.targetTabs.size() <= 30 &&
+        data.targetRoles is list && data.targetRoles.size() <= 10 &&
+        data.headline is string && data.headline.size() <= 240 &&
+        data.impressions is number && data.impressions >= 0 &&
+        data.clicks is number && data.clicks >= 0;
+    }
+
+    function isValidAdSettings(data) {
+      return data.id == 'global' &&
+        data.masterEnabled is bool &&
+        data.hideForAdmins is bool &&
+        data.maxAdsPerPage is number && data.maxAdsPerPage >= 0 && data.maxAdsPerPage <= 20 &&
+        data.rotationStrategy in ['priority', 'weighted', 'round-robin'] &&
+        data.googleAdsenseEnabled is bool &&
+        data.metaAdsEnabled is bool;
+    }
+
+    // --------------------------------------------------------
+    // 1. USERS (PII Protected, Anti-Role/Membership Escalation)
+    // --------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isOwner(uid) || hasAdminPermission('manageUsers');
+      allow list: if hasAdminPermission('manageUsers');
+      allow create: if isOwner(uid) && isValidId(uid) && isValidNewUserDoc(request.resource.data, uid);
+      allow update: if (isOwner(uid) && isSafeUserSelfUpdate()) || hasAdminPermission('manageUsers');
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // 2. ADMIN PROFILES (Strictly Backend Admin SDK Managed Writes)
+    // --------------------------------------------------------
+    match /adminProfiles/{uid} {
+      allow get: if (isOwner(uid) && hasAdminClaim()) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // 3. EDUCATIONAL CONTENT
+    // --------------------------------------------------------
+    match /educationalContent/{contentId} {
+      allow read: if resource.data.status == 'published' ||
+        resource.data.publicationStatus == 'published' ||
+        hasAdminPermission('manageContent');
+      allow create, update: if hasAdminPermission('manageContent') &&
+        isValidId(contentId) &&
+        isValidEducationalContent(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    function isValidResearchPaper(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 600 &&
+        (!data.keys().hasAny(['publicationStatus']) ||
+          data.publicationStatus in ['draft', 'pending_review', 'published', 'archived', 'rejected']) &&
+        (!data.keys().hasAny(['fullTextAvailability']) ||
+          data.fullTextAvailability in ['available', 'restricted', 'unknown']) &&
+        (!data.keys().hasAny(['verificationStatus']) ||
+          data.verificationStatus in ['Verified', 'Partially Verified', 'Unverified', 'Source Unavailable', 'verified', 'unverified', 'rejected']);
+    }
+
+    function isValidResearchTopic(data) {
+      return (data.topicName is string && data.topicName.size() > 0 && data.topicName.size() <= 200) &&
+        (!data.keys().hasAny(['updateFrequency']) ||
+          data.updateFrequency in ['daily', 'weekly', 'monthly', 'manual']);
+    }
+
+    // --------------------------------------------------------
+    // 4. RESEARCH PAPERS
+    // --------------------------------------------------------
+    match /researchPapers/{paperId} {
+      allow read: if resource.data.publicationStatus == 'published' ||
+        (resource.data.verificationStatus in ['Verified', 'verified'] &&
+          !(resource.data.publicationStatus in ['draft', 'rejected', 'archived', 'pending_review'])) ||
+        hasAdminPermission('manageResearch');
+      allow create, update: if hasAdminPermission('manageResearch') &&
+        isValidId(paperId) &&
+        isValidResearchPaper(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // --------------------------------------------------------
+    // 5. RESEARCH TOPICS
+    // --------------------------------------------------------
+    match /researchTopics/{topicId} {
+      allow read: if resource.data.isActive == true ||
+        resource.data.enabled == true ||
+        hasAdminPermission('manageResearch');
+      allow create, update: if hasAdminPermission('manageResearch') &&
+        isValidId(topicId) &&
+        isValidResearchTopic(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // --------------------------------------------------------
+    // 6-11. SENSITIVE PIPELINE, VERSIONING, REVIEWS & AUDIT LOGS
+    // --------------------------------------------------------
+    match /researchUpdates/{updateId} {
+      allow read: if hasAdminPermission('manageResearch');
+      allow create, update, delete: if false;
+    }
+
+    match /sourceRegistry/{sourceId} {
+      allow read: if hasAdminPermission('manageResearch');
+      allow create, update, delete: if false;
+    }
+
+    match /researchJobs/{jobId} {
+      allow read: if hasAdminPermission('manageResearch');
+      allow create, update, delete: if false;
+    }
+
+    match /contentReviews/{reviewId} {
+      allow read: if hasAdminPermission('manageContent');
+      allow create, update, delete: if false;
+    }
+
+    match /contentVersions/{versionId} {
+      allow read: if hasAdminPermission('manageContent');
+      allow create, update, delete: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read: if hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // 12-13. APP SETTINGS & MEMBERSHIP PLANS
+    // --------------------------------------------------------
+    match /appSettings/{settingId} {
+      allow get: if settingId == 'global' || hasAdminPermission('manageSystemSettings');
+      allow list: if hasAdminPermission('manageSystemSettings');
+      allow create, update, delete: if false;
+    }
+
+    match /membershipPlans/{planId} {
+      allow read: if resource.data.isActive == true || hasAdminPermission('manageMemberships');
+      allow create, update, delete: if false;
+    }
+
+    // Backend transaction locks (bootstrap lock)
+    match /systemLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    // --------------------------------------------------------
+    // 14. EXTERNAL INTEGRATION CONFIGS & SERVER-ONLY SECRETS
+    // --------------------------------------------------------
+    match /integrationConfigs/{integrationId} {
+      allow read: if hasAdminPermission('manageIntegrations');
+      allow create, update, delete: if false;
+    }
+
+    match /integrationSecrets/{secretId} {
+      allow read, write: if false;
+    }
+
+    // Topic subscriptions (user-scoped)
+    match /topicSubscriptions/{subId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(subId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // --------------------------------------------------------
+    // PHASE 3: ADMIN-CONTROLLED AI RESEARCH & CONTENT ENGINE
+    // --------------------------------------------------------
+    match /aiConfigurations/{configId} {
+      allow read: if hasAdminPermission('manageAIConfigurations') || hasAdminPermission('manageAIModels');
+      allow create, update, delete: if false;
+    }
+
+    match /aiPromptTemplates/{promptId} {
+      allow read: if hasAdminPermission('manageAIPrompts') || hasAdminPermission('manageAIConfigurations');
+      allow create, update, delete: if false;
+    }
+
+    match /aiPromptVersions/{versionId} {
+      allow read: if hasAdminPermission('manageAIPrompts');
+      allow create, update, delete: if false;
+    }
+
+    match /outputTemplates/{templateId} {
+      allow read: if hasAdminPermission('manageAIPrompts') ||
+        hasAdminPermission('manageGeneratedContent') ||
+        hasAdminPermission('manageAIConfigurations');
+      allow create, update, delete: if false;
+    }
+
+    match /aiGenerationJobs/{jobId} {
+      allow read: if hasAdminPermission('manageGeneratedContent') ||
+        hasAdminPermission('manageResearchAnalysis') ||
+        hasAdminPermission('manageAIUsage');
+      allow create, update, delete: if false;
+    }
+
+    match /aiGeneratedContent/{contentId} {
+      allow read: if resource.data.publicationStatus == 'published' ||
+        hasAdminPermission('manageGeneratedContent') ||
+        hasAdminPermission('approveAIContent') ||
+        hasAdminPermission('publishAIContent');
+      allow create, update, delete: if false;
+    }
+
+    match /researchAnalysis/{analysisId} {
+      allow read: if resource.data.publicationStatus == 'published' ||
+        hasAdminPermission('manageResearchAnalysis') ||
+        hasAdminPermission('manageResearch');
+      allow create, update, delete: if false;
+    }
+
+    match /researchGapReports/{reportId} {
+      allow read: if (isAuthenticated() && resource.data.createdBy == request.auth.uid) ||
+        resource.data.isPublic == true ||
+        hasAdminPermission('manageResearchAnalysis') ||
+        hasAdminPermission('manageResearch');
+      allow create, update, delete: if false;
+    }
+
+    match /aiUsageLogs/{logId} {
+      allow read: if hasAdminPermission('manageAIUsage') || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // ADVERTISEMENT MANAGEMENT SYSTEM
+    // --------------------------------------------------------
+    match /adCampaigns/{adId} {
+      allow get: if resource.data.status == 'active' || hasActiveAdminProfile();
+      allow list: if resource.data.status == 'active' || hasActiveAdminProfile();
+      allow create, update: if hasActiveAdminProfile() && isValidId(adId) && isValidAdCampaign(request.resource.data);
+      allow delete: if hasActiveAdminProfile() && isValidId(adId);
+    }
+
+    match /adSettings/{settingId} {
+      allow get: if settingId == 'global' || hasActiveAdminProfile();
+      allow list: if resource.data.id == 'global' || hasActiveAdminProfile();
+      allow create, update: if hasActiveAdminProfile() && isValidId(settingId) && isValidAdSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // EXISTING RXSCHOLAR ACADEMIC CATALOG & COMMUNITY COLLECTIONS
+    // --------------------------------------------------------
+    function isPublicPortalEnabled() {
+      return !exists(/databases/$(database)/documents/appSettings/global) ||
+        get(/databases/$(database)/documents/appSettings/global).data.publicContentEnabled == true;
+    }
+
+    match /notes/{noteId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(noteId);
+    }
+
+    match /mcqs/{mcqId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(mcqId);
+    }
+
+    match /drugs/{drugId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(drugId);
+    }
+
+    match /compounds/{compoundId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(compoundId);
+    }
+
+    match /medicines/{medicineId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(medicineId);
+    }
+
+    match /news/{newsId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(newsId);
+    }
+
+    match /research/{researchId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageResearch') && isValidId(researchId);
+    }
+
+    match /tags/{tagId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(tagId);
+    }
+
+    match /homepage_config/{configId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageSystemSettings') && isValidId(configId);
+    }
+
+    match /questions/{questionId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create: if isAuthenticated() && isValidId(questionId) && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid) || hasAdminPermission('manageContent');
+    }
+
+    match /answers/{answerId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create: if isAuthenticated() && isValidId(answerId) && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid) || hasAdminPermission('manageContent');
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(bookmarkId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /mcq_attempts/{attemptId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || hasAdminPermission('manageUsers'));
+      allow create: if isAuthenticated() && isValidId(attemptId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /flashcards/{flashcardId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(flashcardId);
+    }
+
+    match /flashcard_decks/{deckId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow write: if hasAdminPermission('manageContent') && isValidId(deckId);
+    }
+
+    match /flashcard_reviews/{reviewId} {
+      allow read, write: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
+        (request.resource != null && request.resource.data.userId == request.auth.uid)
+      );
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || resource.data.userId == null);
+      allow create, delete: if hasAdminPermission('manageSystemSettings');
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
+    }
+
+    match /study_reminders/{reminderId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(reminderId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || hasAdminPermission('manageContent');
+      allow create: if isAuthenticated() && isValidId(submissionId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if hasAdminPermission('manageContent');
+    }
+
+    match /reports/{reportId} {
+      allow read: if (isAuthenticated() && resource.data.reporterId == request.auth.uid) || hasAdminPermission('manageContent');
+      allow create: if isAuthenticated() && isValidId(reportId) && request.resource.data.reporterId == request.auth.uid;
+      allow update, delete: if hasAdminPermission('manageContent');
+    }
+
+    // --------------------------------------------------------
+    // WRITING STUDIO: DOCUMENTS, VERSIONS, COMMENTS, REFERENCES & ADMIN CONFIGS
+    // --------------------------------------------------------
+    function isValidWritingDocument(data) {
+      return data.ownerId is string && data.ownerId.size() > 0 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 400 &&
+        data.docType is string && data.docType.size() > 0 && data.docType.size() <= 120 &&
+        data.status in ['draft', 'generating', 'in-review', 'completed', 'archived'] &&
+        (!data.keys().hasAny(['revisionNumber']) || (data.revisionNumber is number && data.revisionNumber >= 1));
+    }
+
+    function canAccessWritingDoc(docId) {
+      return isAuthenticated() && exists(/databases/$(database)/documents/writingDocuments/$(docId)) && (
+        get(/databases/$(database)/documents/writingDocuments/$(docId)).data.ownerId == request.auth.uid ||
+        (get(/databases/$(database)/documents/writingDocuments/$(docId)).data.collaboratorIds is list &&
+          request.auth.uid in get(/databases/$(database)/documents/writingDocuments/$(docId)).data.collaboratorIds) ||
+        hasAdminPermission('manageWritingContent')
+      );
+    }
+
+    function canEditWritingDoc(docId) {
+      return isAuthenticated() && exists(/databases/$(database)/documents/writingDocuments/$(docId)) && (
+        get(/databases/$(database)/documents/writingDocuments/$(docId)).data.ownerId == request.auth.uid ||
+        (get(/databases/$(database)/documents/writingDocuments/$(docId)).data.editorIds is list &&
+          request.auth.uid in get(/databases/$(database)/documents/writingDocuments/$(docId)).data.editorIds) ||
+        hasAdminPermission('manageWritingContent')
+      );
+    }
+
+    match /writingDocuments/{docId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        (resource.data.collaboratorIds is list && request.auth.uid in resource.data.collaboratorIds) ||
+        hasAdminPermission('manageWritingContent')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(docId) &&
+        isValidWritingDocument(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        isValidId(docId) &&
+        isValidWritingDocument(request.resource.data) &&
+        request.resource.data.ownerId == resource.data.ownerId && (
+          resource.data.ownerId == request.auth.uid ||
+          (resource.data.editorIds is list && request.auth.uid in resource.data.editorIds) ||
+          hasAdminPermission('manageWritingContent')
+        );
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+
+      match /versions/{versionId} {
+        allow get, list: if canAccessWritingDoc(docId);
+        allow create: if canEditWritingDoc(docId) &&
+          isValidId(versionId) &&
+          request.resource.data.documentId == docId &&
+          request.resource.data.ownerId is string;
+        allow update, delete: if false;
+      }
+
+      match /comments/{commentId} {
+        allow get, list: if canAccessWritingDoc(docId);
+        allow create: if canAccessWritingDoc(docId) &&
+          isValidId(commentId) &&
+          request.resource.data.documentId == docId &&
+          request.resource.data.authorId == request.auth.uid &&
+          request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 4000;
+        allow update: if canAccessWritingDoc(docId) && (
+          resource.data.authorId == request.auth.uid ||
+          canEditWritingDoc(docId)
+        );
+        allow delete: if canEditWritingDoc(docId) || (isAuthenticated() && resource.data.authorId == request.auth.uid);
+      }
+
+      match /references/{refId} {
+        allow get, list: if canAccessWritingDoc(docId);
+        allow create, update, delete: if canEditWritingDoc(docId) && isValidId(refId);
+      }
+    }
+
+    match /writingReferences/{refId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('manageWritingContent')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(refId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0;
+      allow update: if isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /writingShareLinks/{token} {
+      allow get: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('manageWritingContent')
+      );
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /writingDocumentTypes/{typeId} {
+      allow read: if isAuthenticated() || resource.data.isEnabled == true || hasAdminPermission('manageDocumentTypes');
+      allow create, update: if hasAdminPermission('manageDocumentTypes') && isValidId(typeId);
+      allow delete: if hasAdminPermission('manageDocumentTypes');
+    }
+
+    match /writingTemplates/{templateId} {
+      allow read: if resource.data.isActive == true || isAuthenticated() || hasAdminPermission('manageTemplates');
+      allow create, update: if hasAdminPermission('manageTemplates') && isValidId(templateId);
+      allow delete: if hasAdminPermission('manageTemplates');
+    }
+
+    match /writingPromptTemplates/{promptId} {
+      allow read: if hasAdminPermission('manageWritingPrompts') || hasAdminPermission('manageWritingStudio');
+      allow create, update, delete: if false;
+    }
+
+    match /writingSettings/{settingId} {
+      allow get: if settingId == 'global' || hasAdminPermission('manageAIWritingSettings') || hasAdminPermission('manageWritingStudio');
+      allow list: if hasAdminPermission('manageAIWritingSettings') || hasAdminPermission('manageWritingStudio');
+      allow create, update, delete: if false;
+    }
+
+    match /writingUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        hasAdminPermission('viewWritingAnalytics') ||
+        hasAdminPermission('manageWritingStudio')
+      );
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // AI PHARMACY NOTES & LEARNING STUDIO COLLECTIONS
+    // --------------------------------------------------------
+    function isValidPharmacyNote(data) {
+      return data.ownerId is string && data.ownerId.size() > 0 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 400 &&
+        (!data.keys().hasAny(['publicationStatus']) ||
+          data.publicationStatus in ['private', 'pending_review', 'approved', 'published', 'rejected']);
+    }
+
+    function canReadPharmacyNote(noteId) {
+      return exists(/databases/$(database)/documents/pharmacyNotes/$(noteId)) && (
+        get(/databases/$(database)/documents/pharmacyNotes/$(noteId)).data.publicationStatus == 'published' ||
+        (isAuthenticated() && get(/databases/$(database)/documents/pharmacyNotes/$(noteId)).data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes') ||
+        hasAdminPermission('publishPharmacyNotes')
+      );
+    }
+
+    function canWritePharmacyNote(noteId) {
+      return isAuthenticated() && exists(/databases/$(database)/documents/pharmacyNotes/$(noteId)) && (
+        get(/databases/$(database)/documents/pharmacyNotes/$(noteId)).data.ownerId == request.auth.uid ||
+        hasAdminPermission('managePharmacyNotes')
+      );
+    }
+
+    match /pharmacyNotes/{noteId} {
+      allow get, list: if resource.data.publicationStatus == 'published' ||
+        (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes') ||
+        hasAdminPermission('publishPharmacyNotes');
+      allow create: if isAuthenticated() &&
+        isValidId(noteId) &&
+        isValidPharmacyNote(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        (!request.resource.data.keys().hasAny(['publicationStatus']) ||
+          request.resource.data.publicationStatus in ['private', 'pending_review']);
+      allow update: if isAuthenticated() &&
+        isValidId(noteId) &&
+        isValidPharmacyNote(request.resource.data) &&
+        request.resource.data.ownerId == resource.data.ownerId && (
+          (resource.data.ownerId == request.auth.uid &&
+            (!request.resource.data.keys().hasAny(['publicationStatus']) ||
+              request.resource.data.publicationStatus == resource.data.publicationStatus ||
+              request.resource.data.publicationStatus in ['private', 'pending_review'])) ||
+          hasAdminPermission('managePharmacyNotes') ||
+          hasAdminPermission('publishPharmacyNotes')
+        );
+      allow delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes');
+
+      match /versions/{versionId} {
+        allow get, list: if canReadPharmacyNote(noteId);
+        allow create: if canWritePharmacyNote(noteId) &&
+          isValidId(versionId) &&
+          request.resource.data.noteId == noteId;
+        allow update, delete: if false;
+      }
+
+      match /annotations/{annotationId} {
+        allow get, list: if isAuthenticated() && (
+          resource.data.ownerId == request.auth.uid || hasAdminPermission('managePharmacyNotes')
+        );
+        allow create: if canReadPharmacyNote(noteId) &&
+          isValidId(annotationId) &&
+          request.resource.data.noteId == noteId &&
+          request.resource.data.ownerId == request.auth.uid;
+        allow update, delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /pharmacyUserSyllabi/{syllabusId} {
+      allow get, list: if resource.data.isApprovedPublicTemplate == true ||
+        (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes') ||
+        hasAdminPermission('managePharmacyCatalogue');
+      allow create: if isAuthenticated() &&
+        isValidId(syllabusId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.isApprovedPublicTemplate != true;
+      allow update: if (isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.isApprovedPublicTemplate == resource.data.isApprovedPublicTemplate) ||
+        hasAdminPermission('managePharmacyCatalogue');
+      allow delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyCatalogue');
+    }
+
+    match /pharmacyQuizzes/{quizId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.ownerId == 'system-admin' ||
+        hasAdminPermission('managePharmacyNotes')
+      );
+      allow create: if isAuthenticated() && isValidId(quizId) && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyQuizAttempts/{attemptId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        hasAdminPermission('viewPharmacyAnalytics')
+      );
+      allow create: if isAuthenticated() && isValidId(attemptId) && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pharmacyFlashcards/{cardId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.ownerId == 'system-admin' ||
+        hasAdminPermission('managePharmacyNotes')
+      );
+      allow create: if isAuthenticated() && isValidId(cardId) && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) ||
+        hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyLearningProgress/{ownerId} {
+      allow read, write: if isOwner(ownerId) || hasAdminPermission('viewPharmacyAnalytics');
+    }
+
+    match /pharmacyAIJobs/{jobId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('managePharmacyNotes')
+      );
+      allow create, update: if isAuthenticated() &&
+        isValidId(jobId) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /pharmacySyllabusCatalog/{docId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update, delete: if hasAdminPermission('managePharmacyCatalogue') || hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyNoteTemplates/{templateId} {
+      allow read: if resource.data.enabled == true ||
+        hasAdminPermission('managePharmacyTemplates') ||
+        hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if hasAdminPermission('managePharmacyTemplates') || hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyPromptTemplates/{promptId} {
+      allow read: if hasAdminPermission('managePharmacyPrompts') || hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if false;
+    }
+
+    match /pharmacyPromptVersions/{versionId} {
+      allow read: if hasAdminPermission('managePharmacyPrompts') || hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if false;
+    }
+
+    match /pharmacyAISettings/{settingId} {
+      allow get: if settingId == 'global' || hasAdminPermission('managePharmacyAISettings') || hasAdminPermission('managePharmacyNotes');
+      allow list: if hasAdminPermission('managePharmacyAISettings') || hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if false;
+    }
+
+    match /pharmacySources/{sourceId} {
+      allow read: if resource.data.enabled == true || hasAdminPermission('managePharmacySources') || hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if hasAdminPermission('managePharmacySources') || hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyMembershipLimits/{planId} {
+      allow read: if resource.data.enabled == true || hasAdminPermission('managePharmacyMembership') || hasAdminPermission('managePharmacyNotes');
+      allow create, update, delete: if hasAdminPermission('managePharmacyMembership') || hasAdminPermission('managePharmacyNotes');
+    }
+
+    match /pharmacyUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        hasAdminPermission('viewPharmacyAnalytics') ||
+        hasAdminPermission('managePharmacyNotes')
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /pharmacyNoteReports/{reportId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.reporterId == request.auth.uid ||
+        hasAdminPermission('publishPharmacyNotes') ||
+        hasAdminPermission('managePharmacyNotes')
+      );
+      allow create: if isAuthenticated() && isValidId(reportId) && request.resource.data.reporterId == request.auth.uid;
+      allow update, delete: if hasAdminPermission('publishPharmacyNotes') || hasAdminPermission('managePharmacyNotes');
+    }
+
+    // --------------------------------------------------------
+    // AI WRITING DETECTOR COLLECTIONS (Strict User Isolation)
+    // --------------------------------------------------------
+    match /aiDetectorConfigurations/{configId} {
+      allow get: if configId == 'global' || hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageAIWritingSettings');
+      allow list: if hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageAIWritingSettings');
+      allow create, update, delete: if false;
+    }
+
+    match /aiDetectorProviders/{providerId} {
+      allow read: if (isAuthenticated() && resource.data.isEnabled == true) ||
+        hasAdminPermission('manageIntegrations') ||
+        hasAdminPermission('manageWritingStudio');
+      allow create, update: if (hasAdminPermission('manageIntegrations') || hasAdminPermission('manageWritingStudio')) &&
+        isValidId(providerId);
+      allow delete: if hasAdminPermission('manageIntegrations') || hasAdminPermission('manageWritingStudio');
+    }
+
+    match /aiDetectorJobs/{jobId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() &&
+        isValidId(jobId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /aiDetectorReports/{reportId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() &&
+        isValidId(reportId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /aiDetectorUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        hasAdminPermission('viewWritingAnalytics') ||
+        hasAdminPermission('manageWritingStudio')
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /aiDetectorAuditLogs/{logId} {
+      allow get, list: if hasAdminPermission('viewAuditLogs') || hasAdminPermission('manageWritingStudio');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // AI PPT, ANIMATION & 3D PRESENTATION STUDIO COLLECTIONS
+    // --------------------------------------------------------
+    function isValidPresentation(data) {
+      return data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
+        (!data.keys().hasAny(['visibility']) || data.visibility in ['private', 'shared']) &&
+        (!data.keys().hasAny(['aspectRatio']) || data.aspectRatio in ['16:9', '4:3']);
+    }
+
+    function isValidPresentationSlide(data) {
+      return data.ownerId is string && data.ownerId.size() > 0 &&
+        data.presentationId is string && data.presentationId.size() > 0 &&
+        data.title is string && data.title.size() <= 400;
+    }
+
+    function isValidPresentation3DModel(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+        data.format in ['procedural', 'glb', 'gltf', 'obj', 'stl'] &&
+        data.uploadedBy is string && data.uploadedBy.size() > 0;
+    }
+
+    match /presentations/{presentationId} {
+      allow get, list: if (isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        hasAdminPermission('manageWritingStudio')
+      )) || resource.data.visibility == 'shared';
+      allow create: if isAuthenticated() &&
+        isValidId(presentationId) &&
+        isValidPresentation(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        isValidId(presentationId) &&
+        isValidPresentation(request.resource.data) &&
+        request.resource.data.ownerId == resource.data.ownerId && (
+          resource.data.ownerId == request.auth.uid ||
+          hasAdminPermission('manageWritingStudio')
+        );
+      allow delete: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        hasAdminPermission('manageWritingStudio')
+      );
+    }
+
+    match /presentationSlides/{slideId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid ||
+        hasAdminPermission('manageWritingStudio')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(slideId) &&
+        isValidPresentationSlide(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /presentationTemplates/{templateId} {
+      allow read: if resource.data.isActive == true || isAuthenticated() || hasAdminPermission('manageWritingStudio');
+      allow create, update: if (hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageContent')) && isValidId(templateId);
+      allow delete: if hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageContent');
+    }
+
+    match /presentationVersions/{versionId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('manageWritingStudio')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(versionId) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /presentationAssets/{assetId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('manageWritingStudio')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(assetId) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /presentationJobs/{jobId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid || hasAdminPermission('viewWritingAnalytics')
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /presentationExports/{exportId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid || hasAdminPermission('viewWritingAnalytics')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(exportId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /presentationAnimations/{animId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || hasAdminPermission('manageWritingStudio')
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(animId) &&
+        request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /presentation3DModels/{modelId} {
+      allow read: if resource.data.isEnabled == true ||
+        (isAuthenticated() && resource.data.uploadedBy == request.auth.uid) ||
+        hasAdminPermission('manageWritingStudio') ||
+        hasAdminPermission('manageEquipment');
+      allow create: if isAuthenticated() &&
+        isValidId(modelId) &&
+        isValidPresentation3DModel(request.resource.data) &&
+        request.resource.data.uploadedBy == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        (resource.data.uploadedBy == request.auth.uid && request.resource.data.uploadedBy == resource.data.uploadedBy) ||
+        hasAdminPermission('manageWritingStudio') ||
+        hasAdminPermission('manageEquipment')
+      );
+      allow delete: if isAuthenticated() && (
+        resource.data.uploadedBy == request.auth.uid ||
+        hasAdminPermission('manageWritingStudio') ||
+        hasAdminPermission('manageEquipment')
+      );
+    }
+
+    match /presentationUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        hasAdminPermission('viewWritingAnalytics') ||
+        hasAdminPermission('manageWritingStudio')
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /presentationSettings/{settingId} {
+      allow get: if settingId == 'global' || hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageAIWritingSettings');
+      allow list: if hasAdminPermission('manageWritingStudio') || hasAdminPermission('manageAIWritingSettings');
+      allow create, update, delete: if false;
+    }
+
+    match /presentationAuditLogs/{logId} {
+      allow get, list: if hasAdminPermission('viewAuditLogs') || hasAdminPermission('manageWritingStudio');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // 3D PHARMACEUTICAL EQUIPMENT LAB COLLECTIONS
+    // --------------------------------------------------------
+    function canManageEquipment() {
+      return hasAdminPermission('manageEquipment') || hasAdminPermission('manageContent');
+    }
+
+    function isValidEquipmentModel(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 240 &&
+        data.category is string && data.category.size() >= 2 &&
+        (!data.keys().hasAny(['modelFormat']) || data.modelFormat in ['procedural', 'glb', 'gltf', 'obj', 'stl', 'fbx']) &&
+        (!data.keys().hasAny(['tier']) || data.tier in ['free', 'premium', 'research']);
+    }
+
+    match /equipmentCategories/{catId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(catId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentModels/{modelId} {
+      allow read: if (resource.data.isEnabled != false && (isPublicPortalEnabled() || isAuthenticated())) ||
+        canManageEquipment();
+      allow create, update: if canManageEquipment() && isValidId(modelId) && isValidEquipmentModel(request.resource.data);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentComponents/{componentKey} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(componentKey) &&
+        request.resource.data.equipmentId is string && request.resource.data.name is string;
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentMaterials/{materialId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(materialId) &&
+        request.resource.data.name is string;
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentAnimations/{animId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(animId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentLearningModules/{moduleId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(moduleId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentPracticalLessons/{lessonId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(lessonId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentQuizzes/{quizId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(quizId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentReferences/{refId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageEquipment() && isValidId(refId);
+      allow delete: if canManageEquipment();
+    }
+
+    match /equipmentProgress/{userId} {
+      allow get: if isOwner(userId) || canManageEquipment();
+      allow list: if canManageEquipment();
+      allow create, update: if isOwner(userId) && isValidId(userId) &&
+        (!request.resource.data.keys().hasAny(['userId']) || request.resource.data.userId == request.auth.uid);
+      allow delete: if isOwner(userId);
+    }
+
+    match /equipmentFavorites/{favId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(favId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.equipmentId is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /equipmentUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        canManageEquipment() ||
+        hasAdminPermission('viewAuditLogs')
+      );
+      allow create: if isAuthenticated() && isValidId(logId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /equipmentSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageEquipment();
+      allow list: if canManageEquipment();
+      allow create, update: if canManageEquipment() && isValidId(settingId);
+      allow delete: if false;
+    }
+
+    match /equipmentAuditLogs/{logId} {
+      allow get, list: if canManageEquipment() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // RXSCHOLAR ADVANCED AI RESEARCH ACADEMY (22 COLLECTIONS)
+    // --------------------------------------------------------
+    function canManageAcademy() {
+      return hasAdminPermission('manageAcademyContent') ||
+        hasAdminPermission('manageResearch') ||
+        hasAdminPermission('manageContent');
+    }
+
+    function canManageAcademySettings() {
+      return hasAdminPermission('manageAcademySettings') ||
+        hasAdminPermission('manageSystemSettings');
+    }
+
+    function canViewAcademyAnalytics() {
+      return canManageAcademy() ||
+        hasAdminPermission('viewAcademyAnalytics') ||
+        hasAdminPermission('viewAuditLogs');
+    }
+
+    function isValidAcademyCourse(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 240 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        (!data.keys().hasAny(['requiredTier']) || data.requiredTier in ['free', 'premium', 'research']);
+    }
+
+    match /academyCategories/{catId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageAcademy() && isValidId(catId);
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyCourses/{courseId} {
+      allow read: if (resource.data.status == 'published' && (isPublicPortalEnabled() || isAuthenticated())) ||
+        canManageAcademy();
+      allow create, update: if canManageAcademy() && isValidId(courseId) && isValidAcademyCourse(request.resource.data);
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyModules/{moduleId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageAcademy() && isValidId(moduleId) &&
+        request.resource.data.courseId is string && request.resource.data.title is string;
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyLessons/{lessonId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageAcademy() && isValidId(lessonId) &&
+        request.resource.data.courseId is string && request.resource.data.title is string;
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyResources/{resourceId} {
+      allow read: if (resource.data.isEnabled != false && (isPublicPortalEnabled() || isAuthenticated())) ||
+        canManageAcademy();
+      allow create, update: if canManageAcademy() && isValidId(resourceId) &&
+        request.resource.data.title is string;
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyRoadmaps/{roadmapId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create: if isAuthenticated() && isValidId(roadmapId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 3;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyRoadmapSteps/{stepId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update: if canManageAcademy() && isValidId(stepId);
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyAssignments/{assignmentId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canManageAcademy());
+      allow create: if isAuthenticated() && isValidId(assignmentId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.courseId is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyAssessments/{attemptId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create, update, delete: if false;
+    }
+
+    match /academyQuestions/{questionId} {
+      allow read: if isAuthenticated() || isPublicPortalEnabled();
+      allow create, update: if canManageAcademy() && isValidId(questionId);
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyEnrollments/{enrollmentId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create: if isAuthenticated() && isValidId(enrollmentId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.courseId is string &&
+        request.resource.data.status == 'active';
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyProgress/{userId} {
+      allow get: if isOwner(userId) || canViewAcademyAnalytics();
+      allow list: if canViewAcademyAnalytics();
+      allow create, update: if isOwner(userId) && isValidId(userId) &&
+        (!request.resource.data.keys().hasAny(['userId']) || request.resource.data.userId == request.auth.uid);
+      allow delete: if isOwner(userId);
+    }
+
+    match /academyBookmarks/{bookmarkId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(bookmarkId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.itemId is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyNotes/{noteId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(noteId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.courseId is string &&
+        request.resource.data.lessonId is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyProjects/{projectId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create: if isAuthenticated() && isValidId(projectId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.title is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Certificates are strictly server-issued/verified; users can read their own
+    match /academyCertificates/{certId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create, update, delete: if false;
+    }
+
+    // Public verification record (read-only by ID, strictly Admin SDK written)
+    match /academyCertificateVerifications/{certId} {
+      allow get: if isValidId(certId);
+      allow list: if canViewAcademyAnalytics();
+      allow create, update, delete: if false;
+    }
+
+    match /academyAIJobs/{jobId} {
+      allow get, list: if canManageAcademy();
+      allow create, update: if canManageAcademy() && isValidId(jobId);
+      allow delete: if canManageAcademy();
+    }
+
+    match /academyAIConversations/{convId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(convId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /academyAIUsageLogs/{logId} {
+      allow get, list: if isAuthenticated() && (resource.data.userId == request.auth.uid || canViewAcademyAnalytics());
+      allow create, update, delete: if false;
+    }
+
+    match /academySettings/{settingId} {
+      allow get: if settingId == 'global' || canManageAcademySettings();
+      allow list: if canManageAcademySettings();
+      allow create, update: if canManageAcademySettings() && isValidId(settingId);
+      allow delete: if false;
+    }
+
+    match /academyAuditLogs/{logId} {
+      allow get, list: if canViewAcademyAnalytics() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // ADVANCED RESEARCH LAB & DRUG LAB COLLECTIONS
+    // --------------------------------------------------------
+    function canManageResearchDrugLab() {
+      return hasAdminPermission('manageResearchLab') ||
+        hasAdminPermission('manageDrugLab') ||
+        hasAdminPermission('manageResearchContent');
+    }
+
+    function canManageResearchLabSettings() {
+      return hasAdminPermission('manageResearchSettings') ||
+        hasAdminPermission('manageDrugDataSources') ||
+        hasAdminPermission('manageComputationalServices');
+    }
+
+    function isOwnerDoc(data) {
+      return isAuthenticated() && (
+        (data.keys().hasAny(['userId']) && data.userId == request.auth.uid) ||
+        (data.keys().hasAny(['ownerId']) && data.ownerId == request.auth.uid)
+      );
+    }
+
+    match /researchProjects/{projectId} {
+      allow get, list: if isOwnerDoc(resource.data) || resource.data.isPublic == true || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(projectId) &&
+        ((request.resource.data.keys().hasAny(['userId']) && request.resource.data.userId == request.auth.uid) ||
+         (request.resource.data.keys().hasAny(['ownerId']) && request.resource.data.ownerId == request.auth.uid));
+      allow update: if (isOwnerDoc(resource.data) || canManageResearchDrugLab()) &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchLiteratureCollections/{colId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(colId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchQuestions/{qId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(qId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchExperimentalDesigns/{designId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(designId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchFormulations/{formId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(formId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchAnalyticalMethods/{methodId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(methodId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchDatasets/{datasetId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(datasetId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchNotebookEntries/{entryId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(entryId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+
+      match /versions/{versionId} {
+        allow get, list: if isOwnerDoc(get(/databases/$(database)/documents/researchNotebookEntries/$(entryId)).data) || canManageResearchDrugLab();
+        allow create: if isOwnerDoc(get(/databases/$(database)/documents/researchNotebookEntries/$(entryId)).data) && isValidId(versionId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /researchExports/{exportId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(exportId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /drugProfiles/{profileId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update, delete: if canManageResearchDrugLab();
+    }
+
+    match /drugCompounds/{compoundId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update, delete: if canManageResearchDrugLab();
+    }
+
+    match /drugTargets/{targetId} {
+      allow read: if isPublicPortalEnabled() || isAuthenticated();
+      allow create, update, delete: if canManageResearchDrugLab();
+    }
+
+    match /drugDiscoveryProjects/{projId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(projId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /drugDockingJobs/{jobId} {
+      allow get, list: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices');
+      allow create: if isAuthenticated() && isValidId(jobId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices');
+    }
+
+    match /drugAdmetJobs/{jobId} {
+      allow get, list: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices');
+      allow create: if isAuthenticated() && isValidId(jobId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices');
+    }
+
+    match /drugInteractionAnalyses/{analysisId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(analysisId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /drugPkpdSimulations/{simId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(simId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /drugSavedCompounds/{savedId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(savedId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+    }
+
+    match /researchAIConversations/{convId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(convId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data);
+    }
+
+    match /researchAIUsageLogs/{logId} {
+      allow get, list: if isOwnerDoc(resource.data) || canManageResearchDrugLab();
+      allow create, update, delete: if false;
+    }
+
+    match /computationalJobs/{jobId} {
+      allow get, list: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices') || canManageResearchDrugLab();
+      allow create: if isAuthenticated() && isValidId(jobId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwnerDoc(resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwnerDoc(resource.data) || hasAdminPermission('manageComputationalServices');
+    }
+
+    match /researchDataSources/{sourceId} {
+      allow read: if isAuthenticated() || resource.data.isEnabled == true || hasAdminPermission('manageDrugDataSources');
+      allow create, update, delete: if hasAdminPermission('manageDrugDataSources') || canManageResearchLabSettings();
+    }
+
+    match /researchLabSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageResearchLabSettings() || canManageResearchDrugLab();
+      allow list: if canManageResearchLabSettings() || canManageResearchDrugLab();
+      allow create, update: if (canManageResearchLabSettings() || canManageResearchDrugLab()) && isValidId(settingId);
+      allow delete: if false;
+    }
+
+    match /researchAuditLogs/{logId} {
+      allow get, list: if canManageResearchDrugLab() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // ====================================================
+    // PHARMACOVIGILANCE CENTER (STRICT PRIVACY & RBAC)
+    // ====================================================
+    function isPVReviewer() {
+      return hasAdminPermission('managePVReviewer') ||
+        hasAdminPermission('managePVMedicalReview') ||
+        hasAdminPermission('managePVReports');
+    }
+
+    function isPVMedicalReviewer() {
+      return hasAdminPermission('managePVMedicalReview');
+    }
+
+    function canManagePVSettings() {
+      return hasAdminPermission('managePVSettings');
+    }
+
+    function isPVReportOwner(data) {
+      return isAuthenticated() && data.ownerUid == request.auth.uid;
+    }
+
+    function isValidPVReport(data, reportId) {
+      return data.id == reportId &&
+        data.ownerUid == request.auth.uid &&
+        data.pathway in ['adr_hcp', 'adr_patient', 'adverse_event', 'vaccine_aefi', 'pregnancy_lactation', 'paediatric', 'geriatric', 'medication_error', 'product_quality', 'lack_of_efficacy'] &&
+        data.products is list && data.products.size() <= 30 &&
+        data.reactions is list && data.reactions.size() <= 30 &&
+        data.seriousnessCriteria is list && data.seriousnessCriteria.size() <= 6 &&
+        data.regulatorySubmissionStatus == 'not_submitted_to_regulator';
+    }
+
+    match /pvReports/{reportId} {
+      allow get: if isValidId(reportId) && (isPVReportOwner(resource.data) || isPVReviewer());
+      allow list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(reportId) && isValidPVReport(request.resource.data, reportId);
+      allow update: if isValidId(reportId) &&
+        ((isPVReportOwner(resource.data) && resource.data.status == 'Draft') || isPVReviewer()) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.internalCaseId == resource.data.internalCaseId &&
+        request.resource.data.regulatorySubmissionStatus == 'not_submitted_to_regulator';
+      allow delete: if false; // PV safety records are retained for traceability; never deleted directly by clients
+    }
+
+    match /pvReportProducts/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pvReportReactions/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pvReportMedicalHistory/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pvReportConcomitantMedicines/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pvReportAttachments/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.uploadedBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pvReportFollowUps/{docId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if isAuthenticated() && isValidId(docId) && (request.resource.data.createdBy == request.auth.uid || isPVReviewer());
+      allow update: if isValidId(docId) && isPVReviewer();
+      allow delete: if false;
+    }
+
+    match /pvReportReceipts/{receiptId} {
+      allow get, list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create, update, delete: if false; // Server-issued only
+    }
+
+    match /pvCases/{caseId} {
+      allow get: if isValidId(caseId) && (isPVReportOwner(resource.data) || isPVReviewer());
+      allow list: if isPVReportOwner(resource.data) || isPVReviewer();
+      allow create: if false; // Server-created via submit workflow only
+      allow update: if isValidId(caseId) && isPVReviewer() && request.resource.data.internalCaseId == resource.data.internalCaseId;
+      allow delete: if false;
+    }
+
+    match /pvCaseVersions/{versionId} {
+      allow get, list: if isPVReviewer();
+      allow create, update, delete: if false; // Immutable audit history
+    }
+
+    match /pvCaseAssignments/{assignId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(assignId) && (hasAdminPermission('managePVReports') || canManagePVSettings());
+      allow delete: if false;
+    }
+
+    match /pvCaseReviews/{reviewId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(reviewId) && isPVReviewer();
+      allow delete: if false;
+    }
+
+    match /pvCaseValidations/{valId} {
+      allow get, list: if isPVReviewer();
+      allow create, update, delete: if false;
+    }
+
+    match /pvCaseDuplicates/{dupId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(dupId) && isPVReviewer();
+      allow delete: if false;
+    }
+
+    match /pvCaseNarratives/{narId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(narId) && isPVReviewer();
+      allow delete: if false;
+    }
+
+    match /pvCaseCoding/{codeId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(codeId) && (isPVReviewer() || hasAdminPermission('managePVTerminology'));
+      allow delete: if false;
+    }
+
+    match /pvCaseAssessments/{assessId} {
+      allow get, list: if isPVReviewer();
+      allow create: if isValidId(assessId) && isPVReviewer();
+      allow update: if isValidId(assessId) && isPVMedicalReviewer();
+      allow delete: if false;
+    }
+
+    match /pvCaseAuditLogs/{logId} {
+      allow get, list: if isPVReviewer() || hasAdminPermission('viewPVAuditLogs') || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false; // Immutable server audit logs
+    }
+
+    match /pvDrugSafetyProfiles/{profileId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isPVReviewer() || canManagePVSettings();
+    }
+
+    match /pvDrugEventRecords/{recId} {
+      allow get, list: if isPVReviewer();
+      allow create, update, delete: if false;
+    }
+
+    match /pvSafetySignals/{signalId} {
+      allow get, list: if isPVReviewer() || hasAdminPermission('managePVSafetyAlerts');
+      allow create, update: if isValidId(signalId) && (isPVReviewer() || hasAdminPermission('managePVSafetyAlerts'));
+      allow delete: if false;
+    }
+
+    match /pvSignalReviews/{reviewId} {
+      allow get, list: if isPVReviewer() || hasAdminPermission('managePVSafetyAlerts');
+      allow create, update: if isValidId(reviewId) && (isPVReviewer() || hasAdminPermission('managePVSafetyAlerts'));
+      allow delete: if false;
+    }
+
+    match /pvSafetyAlerts/{alertId} {
+      allow get, list: if resource.data.alertStatus == 'published' || hasAdminPermission('managePVSafetyAlerts') || isPVReviewer();
+      allow create, update: if isValidId(alertId) && hasAdminPermission('managePVSafetyAlerts');
+      allow delete: if false;
+    }
+
+    match /pvLiteratureReviews/{docId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidId(docId) && (request.resource.data.createdBy == request.auth.uid || isPVReviewer());
+      allow delete: if false;
+    }
+
+    match /pvRiskAssessments/{docId} {
+      allow get, list: if isPVReviewer();
+      allow create, update: if isValidId(docId) && isPVReviewer();
+      allow delete: if false;
+    }
+
+    match /pvTerminologyConfigs/{termId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if hasAdminPermission('managePVTerminology') || canManagePVSettings();
+    }
+
+    match /pvDataSourceConfigs/{srcId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canManagePVSettings();
+    }
+
+    match /pvWorkflowConfigs/{wfId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canManagePVSettings();
+    }
+
+    match /pvReportingTemplates/{tplId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canManagePVSettings();
+    }
+
+    match /pvAIJobs/{jobId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isPVReviewer();
+      allow create, update, delete: if false;
+    }
+
+    match /pvAIUsageLogs/{logId} {
+      allow get, list: if canManagePVSettings() || hasAdminPermission('viewPVAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    match /pvNotifications/{notifId} {
+      allow get, list: if (isAuthenticated() && resource.data.recipientUid == request.auth.uid) || isPVReviewer();
+      allow update: if isValidId(notifId) && isAuthenticated() && resource.data.recipientUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      allow create, delete: if false;
+    }
+
+    match /pvSettings/{settingId} {
+      allow get: if settingId == 'global' || canManagePVSettings();
+      allow list: if canManagePVSettings();
+      allow create, update: if isValidId(settingId) && canManagePVSettings();
+      allow delete: if false;
+    }
+
+    match /pvAdminAuditLogs/{logId} {
+      allow get, list: if hasAdminPermission('viewPVAuditLogs') || hasAdminPermission('viewAuditLogs') || canManagePVSettings();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // INDUSTRIAL PHARMACY HUB
+    // =========================================================================
+
+    function canManageIndustrialContent() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageIndustrialContent') ||
+        hasAdminPermission('manageContent')
+      );
+    }
+
+    function canApproveIndustrialContent() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('approveIndustrialContent')
+      );
+    }
+
+    function canManageIndustrialSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageIndustrialSettings')
+      );
+    }
+
+    match /industrialCategories/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialTopics/{topicId} {
+      allow get, list: if resource.data.editorialStatus == 'Published' || canManageIndustrialContent() || canApproveIndustrialContent();
+      allow create, update: if isValidId(topicId) && canManageIndustrialContent();
+      allow delete: if canApproveIndustrialContent();
+    }
+
+    match /industrialLearningModules/{docId} {
+      allow get, list: if resource.data.editorialStatus == 'Published' || canManageIndustrialContent();
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialSyllabi/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialProcesses/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialProcessSteps/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialEquipment/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && (canManageIndustrialContent() || hasAdminPermission('manageIndustrialEquipment'));
+    }
+
+    match /industrialEquipmentComponents/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && (canManageIndustrialContent() || hasAdminPermission('manageIndustrialEquipment'));
+    }
+
+    match /industrialEquipmentModels/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && (canManageIndustrialContent() || hasAdminPermission('manageIndustrialEquipment'));
+    }
+
+    match /industrialFormulations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canManageIndustrialContent();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /industrialFormulationVersions/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canManageIndustrialContent();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if false; // Immutable formulation version history
+    }
+
+    match /industrialBatchCalculations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canManageIndustrialContent();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /industrialCaseStudies/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialCalculators/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialCalculatorHistory/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canManageIndustrialSettings();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /industrialGMPResources/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialQARecords/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canApproveIndustrialContent() || canManageIndustrialContent();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && (resource.data.ownerUid == request.auth.uid || canApproveIndustrialContent());
+      allow delete: if canApproveIndustrialContent();
+    }
+
+    match /industrialQCMethods/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialValidationTemplates/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialPackagingResources/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialResearchResources/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialAssessments/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManageIndustrialContent();
+    }
+
+    match /industrialUserProgress/{uid} {
+      allow get: if (isAuthenticated() && request.auth.uid == uid) || hasAdminPermission('viewIndustrialAnalytics');
+      allow list: if hasAdminPermission('viewIndustrialAnalytics');
+      allow create, update: if isAuthenticated() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    match /industrialBookmarks/{docId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /industrialAIJobs/{jobId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManageIndustrialSettings();
+      allow create, update, delete: if false; // Server-managed
+    }
+
+    match /industrialSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageIndustrialSettings();
+      allow list: if canManageIndustrialSettings();
+      allow create, update: if isValidId(settingId) && canManageIndustrialSettings();
+      allow delete: if false;
+    }
+
+    match /industrialAdminAuditLogs/{logId} {
+      allow get, list: if hasAdminPermission('viewIndustrialAnalytics') || hasAdminPermission('viewAuditLogs') || canManageIndustrialSettings();
+      allow create, update, delete: if false; // Immutable server audit logs
+    }
+
+    // =========================================================================
+    // PHARMA LAB FOUNDATION (PHASE 1)
+    // =========================================================================
+
+    function canManagePharmaLabContent() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('managePharmaLabContent') ||
+        hasAdminPermission('manageContent')
+      );
+    }
+
+    function canManagePharmaLabSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('managePharmaLabSettings') ||
+        hasAdminPermission('manageSystemSettings')
+      );
+    }
+
+    match /pharmaLabCategories/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && canManagePharmaLabContent();
+    }
+
+    match /pharmaLabTopics/{topicId} {
+      allow get, list: if resource.data.status == 'Published' || canManagePharmaLabContent();
+      allow create, update, delete: if isValidId(topicId) && canManagePharmaLabContent();
+    }
+
+    match /pharmaLabInstruments/{instrumentId} {
+      allow get, list: if resource.data.status == 'Published' || canManagePharmaLabContent();
+      allow create, update, delete: if isValidId(instrumentId) && canManagePharmaLabContent();
+    }
+
+    match /pharmaLabCalculators/{calcId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(calcId) && canManagePharmaLabContent();
+    }
+
+    match /pharmaLabCalculationHistory/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaLabSettings();
+      allow create: if isAuthenticated() && isValidId(docId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.calculatorId is string;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /pharmaLabNotebook/{entryId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaLabSettings();
+      allow create: if isAuthenticated() && isValidId(entryId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 300;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        (!resource.data.keys().hasAny(['originalRecordSnapshot']) ||
+          request.resource.data.originalRecordSnapshot == resource.data.originalRecordSnapshot);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /pharmaLabUserProgress/{uid} {
+      allow get: if (isAuthenticated() && request.auth.uid == uid) || canManagePharmaLabSettings();
+      allow list: if canManagePharmaLabSettings();
+      allow create, update: if isAuthenticated() && isValidId(uid) && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    match /pharmaLabSettings/{settingId} {
+      allow get: if settingId == 'global' || canManagePharmaLabSettings();
+      allow list: if canManagePharmaLabSettings();
+      allow create, update: if isValidId(settingId) && canManagePharmaLabSettings();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // PHARMA LAB PHASE 2: ADVANCED HPLC SYSTEM SUITABILITY TESTING (SST)
+    // =========================================================================
+
+    function canManageSSTMethods() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageSSTMethods') ||
+        hasAdminPermission('managePharmaLabContent')
+      );
+    }
+
+    function canApproveSSTCriteria() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('approveSSTCriteria')
+      );
+    }
+
+    function canReviewSSTAnalyses() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('reviewSSTAnalyses')
+      );
+    }
+
+    function canManageSSTSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageSSTSettings') ||
+        hasAdminPermission('managePharmaLabSettings')
+      );
+    }
+
+    match /sstMethods/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageSSTMethods() || canApproveSSTCriteria();
+      allow create, update: if isValidId(docId) && canManageSSTMethods();
+      allow delete: if canApproveSSTCriteria();
+    }
+
+    match /sstMethodVersions/{docId} {
+      allow get, list: if isAuthenticated() || canManageSSTMethods();
+      allow create: if isValidId(docId) && (canManageSSTMethods() || canApproveSSTCriteria());
+      allow update, delete: if false; // Immutable version history
+    }
+
+    match /sstMethodCriteria/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageSSTMethods() || canApproveSSTCriteria();
+      allow create: if isValidId(docId) && canManageSSTMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveSSTCriteria());
+      allow update: if isValidId(docId) && (
+        canApproveSSTCriteria() ||
+        (canManageSSTMethods() && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved')
+      );
+      allow delete: if canApproveSSTCriteria();
+    }
+
+    match /sstCriteriaVersions/{docId} {
+      allow get, list: if isAuthenticated() || canManageSSTMethods();
+      allow create: if isValidId(docId) && canApproveSSTCriteria();
+      allow update, delete: if false; // Immutable criteria version history
+    }
+
+    match /sstAnalyses/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses() || canManageSSTSettings();
+      allow create: if isAuthenticated() && isValidId(docId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.analysisType in ['actual', 'uploaded', 'simulation'];
+      allow update: if isAuthenticated() && isValidId(docId) &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true);
+    }
+
+    match /sstInjectionSequences/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /sstInjectionResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Preserve original injection measurements
+    }
+
+    match /sstCalculationResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Deterministic calculation snapshots are immutable
+    }
+
+    match /sstEvaluations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /sstReviews/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.analysisOwnerUid == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isValidId(docId) && canReviewSSTAnalyses() &&
+        request.resource.data.reviewerUid == request.auth.uid;
+      allow update, delete: if false; // Immutable reviewer decision log
+    }
+
+    match /sstReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewSSTAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Issued reports are immutable
+    }
+
+    match /sstAuditLogs/{logId} {
+      allow get, list: if canReviewSSTAnalyses() || canManageSSTSettings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false; // Strictly server-side immutable audit log
+    }
+
+    match /sstSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageSSTSettings();
+      allow list: if canManageSSTSettings();
+      allow create, update: if isValidId(settingId) && canManageSSTSettings();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // PHASE 3: ADVANCED CHROMATOGRAM ANALYZER & PEAK INTEGRATION ENGINE
+    // =========================================================================
+
+    function canManageChromatogramContent() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageChromatogramContent') ||
+        hasAdminPermission('managePharmaLabContent')
+      );
+    }
+
+    function canReviewChromatogramAnalyses() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('reviewChromatogramAnalyses') ||
+        hasAdminPermission('reviewSSTAnalyses')
+      );
+    }
+
+    function canTransferChromatogramToSST() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('transferChromatogramToSST') ||
+        hasAdminPermission('reviewSSTAnalyses')
+      );
+    }
+
+    function canManageChromatogramSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageChromatogramSettings') ||
+        hasAdminPermission('managePharmaLabSettings')
+      );
+    }
+
+    match /chromatogramAnalyses/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) ||
+        resource.data.isSimulation == true ||
+        canReviewChromatogramAnalyses() ||
+        canManageChromatogramSettings();
+      allow create: if isAuthenticated() && isValidId(docId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) &&
+        (resource.data.userId == request.auth.uid || canReviewChromatogramAnalyses()) &&
+        request.resource.data.userId == resource.data.userId &&
+        (!resource.data.keys().hasAny(['isArchived']) || resource.data.isArchived != true || canManageChromatogramSettings());
+      allow delete: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || canManageChromatogramSettings());
+    }
+
+    match /chromatogramOriginalFiles/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Original uploaded file metadata is immutable
+    }
+
+    match /chromatogramRawData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Raw chromatographic signals are strictly immutable
+    }
+
+    match /chromatogramProcessedData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Processed versions are preserved immutably
+    }
+
+    match /chromatogramProcessingVersions/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /chromatogramPeakResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if false;
+    }
+
+    match /chromatogramIntegrationResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Integration snapshots are immutable
+    }
+
+    match /chromatogramPeakEdits/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.analysisOwnerUid == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.actorUid == request.auth.uid;
+      allow update, delete: if false; // Audit trail of manual peak edits is immutable
+    }
+
+    match /chromatogramBaselineConfigs/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManageChromatogramContent();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /chromatogramDetectionConfigs/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManageChromatogramContent();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /chromatogramComparisons/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /chromatogramPeakIdentifications/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /chromatogramSSTTransfers/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canTransferChromatogramToSST() || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && (request.resource.data.userId == request.auth.uid || canTransferChromatogramToSST());
+      allow update, delete: if false; // SST transfer lineage is immutable
+    }
+
+    match /chromatogramReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewChromatogramAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Issued reports are immutable
+    }
+
+    match /chromatogramAIJobs/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManageChromatogramSettings();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /chromatogramAuditLogs/{logId} {
+      allow get, list: if canReviewChromatogramAnalyses() || canManageChromatogramSettings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false; // Strictly server-side immutable audit log
+    }
+
+    match /chromatogramSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageChromatogramSettings();
+      allow list: if canManageChromatogramSettings();
+      allow create, update: if isValidId(settingId) && canManageChromatogramSettings();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // PHASE 4: ADVANCED GC & HPTLC ANALYSIS, CHROMATOGRAPHY & SST
+    // =========================================================================
+
+    function canManageGCMethods() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageGCMethods') ||
+        hasAdminPermission('managePharmaLabContent')
+      );
+    }
+
+    function canApproveGCCriteria() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('approveGCCriteria')
+      );
+    }
+
+    function canReviewGCAnalyses() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('reviewGCAnalyses') ||
+        hasAdminPermission('reviewSSTAnalyses')
+      );
+    }
+
+    function canManageHPTLCMethods() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageHPTLCMethods') ||
+        hasAdminPermission('managePharmaLabContent')
+      );
+    }
+
+    function canApproveHPTLCCriteria() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('approveHPTLCCriteria')
+      );
+    }
+
+    function canReviewHPTLCAnalyses() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('reviewHPTLCAnalyses') ||
+        hasAdminPermission('reviewSSTAnalyses')
+      );
+    }
+
+    function canManagePhase4Settings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('managePhase4Settings') ||
+        hasAdminPermission('managePharmaLabSettings')
+      );
+    }
+
+    // --- GC (16 collections) ---
+    match /gcMethods/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || resource.data.isEducationalExample == true || canManageGCMethods() || canApproveGCCriteria();
+      allow create, update: if isValidId(docId) && canManageGCMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveGCCriteria());
+      allow delete: if canApproveGCCriteria();
+    }
+    match /gcMethodVersions/{docId} {
+      allow get, list: if isAuthenticated() || canManageGCMethods();
+      allow create: if isValidId(docId) && (canManageGCMethods() || canApproveGCCriteria());
+      allow update, delete: if false;
+    }
+    match /gcInjections/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /gcInjectionSequences/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /gcChromatograms/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || resource.data.isSimulation == true || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && (resource.data.userId == request.auth.uid || canReviewGCAnalyses()) &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || canManagePhase4Settings());
+    }
+    match /gcRawDataReferences/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /gcPeakResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+    match /gcIntegrationVersions/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /gcCalibrationCurves/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || resource.data.isSimulation == true || canReviewGCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /gcCalibrationPoints/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /gcSSTAnalyses/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) &&
+        (resource.data.userId == request.auth.uid || canReviewGCAnalyses()) &&
+        request.resource.data.userId == resource.data.userId &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true || canReviewGCAnalyses());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true);
+    }
+    match /gcSSTCriteria/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageGCMethods() || canApproveGCCriteria();
+      allow create: if isValidId(docId) && canManageGCMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveGCCriteria());
+      allow update: if isValidId(docId) && (canApproveGCCriteria() ||
+        (canManageGCMethods() && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApproveGCCriteria();
+    }
+    match /gcSSTResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /gcReviews/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.analysisOwnerUid == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isValidId(docId) && canReviewGCAnalyses() && request.resource.data.reviewerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /gcReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewGCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /gcAuditLogs/{logId} {
+      allow get, list: if canReviewGCAnalyses() || canManagePhase4Settings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // --- HPTLC (18 collections) ---
+    match /hptlcMethods/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || resource.data.isEducationalExample == true || canManageHPTLCMethods() || canApproveHPTLCCriteria();
+      allow create, update: if isValidId(docId) && canManageHPTLCMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveHPTLCCriteria());
+      allow delete: if canApproveHPTLCCriteria();
+    }
+    match /hptlcMethodVersions/{docId} {
+      allow get, list: if isAuthenticated() || canManageHPTLCMethods();
+      allow create: if isValidId(docId) && (canManageHPTLCMethods() || canApproveHPTLCCriteria());
+      allow update, delete: if false;
+    }
+    match /hptlcPlates/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || resource.data.isSimulation == true || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && (resource.data.userId == request.auth.uid || canReviewHPTLCAnalyses()) &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || canManagePhase4Settings());
+    }
+    match /hptlcPlateImages/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Original plate images are immutable
+    }
+    match /hptlcTracks/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /hptlcSpots/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /hptlcRfResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hptlcDensitograms/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || resource.data.isSimulation == true || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && (resource.data.userId == request.auth.uid || canReviewHPTLCAnalyses()) &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || canManagePhase4Settings());
+    }
+    match /hptlcRawDataReferences/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hptlcPeakResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+    match /hptlcCalibrationCurves/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || resource.data.isSimulation == true || canReviewHPTLCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /hptlcCalibrationPoints/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /hptlcSSTAnalyses/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) &&
+        (resource.data.userId == request.auth.uid || canReviewHPTLCAnalyses()) &&
+        request.resource.data.userId == resource.data.userId &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true || canReviewHPTLCAnalyses());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        (!resource.data.keys().hasAny(['isLocked']) || resource.data.isLocked != true);
+    }
+    match /hptlcSSTCriteria/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageHPTLCMethods() || canApproveHPTLCCriteria();
+      allow create: if isValidId(docId) && canManageHPTLCMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveHPTLCCriteria());
+      allow update: if isValidId(docId) && (canApproveHPTLCCriteria() ||
+        (canManageHPTLCMethods() && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApproveHPTLCCriteria();
+    }
+    match /hptlcSSTResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hptlcReviews/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.analysisOwnerUid == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isValidId(docId) && canReviewHPTLCAnalyses() && request.resource.data.reviewerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hptlcReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewHPTLCAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /hptlcAuditLogs/{logId} {
+      allow get, list: if canReviewHPTLCAnalyses() || canManagePhase4Settings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+
+    // =========================================================================
+    // Phase 5: Dissolution Testing & Drug Release Profile Analyzer (25 collections)
+    // =========================================================================
+    function canManageDissolutionMethods() {
+      return isAuthenticated() && hasAdminPermission('manageDissolutionMethods');
+    }
+    function canApproveDissolutionCriteria() {
+      return isAuthenticated() && hasAdminPermission('approveDissolutionCriteria');
+    }
+    function canReviewDissolutionAnalyses() {
+      return isAuthenticated() && hasAdminPermission('reviewDissolutionAnalyses');
+    }
+    function canManageDissolutionSettings() {
+      return isAuthenticated() && (hasAdminPermission('manageDissolutionSettings') || hasAdminPermission('manageSystemSettings'));
+    }
+
+    match /dissolutionExperiments/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses() || canManageDissolutionSettings();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && (
+        (resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId) ||
+        canReviewDissolutionAnalyses()
+      );
+      allow delete: if canManageDissolutionSettings() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+    match /dissolutionMethods/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageDissolutionMethods() || canApproveDissolutionCriteria();
+      allow create: if isValidId(docId) && canManageDissolutionMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveDissolutionCriteria());
+      allow update: if isValidId(docId) && (canApproveDissolutionCriteria() ||
+        (canManageDissolutionMethods() && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApproveDissolutionCriteria();
+    }
+    match /dissolutionMethodVersions/{docId} {
+      allow get, list: if isAuthenticated() || canManageDissolutionMethods();
+      allow create: if isValidId(docId) && canManageDissolutionMethods();
+      allow update, delete: if false;
+    }
+    match /dissolutionApparatusConfigs/{docId} {
+      allow get, list: if isAuthenticated() || canManageDissolutionMethods();
+      allow create, update: if isValidId(docId) && (canManageDissolutionMethods() || canManageDissolutionSettings());
+      allow delete: if canManageDissolutionSettings();
+    }
+    match /dissolutionMediaConfigs/{docId} {
+      allow get, list: if isAuthenticated() || canManageDissolutionMethods();
+      allow create, update: if isValidId(docId) && (canManageDissolutionMethods() || canManageDissolutionSettings());
+      allow delete: if canManageDissolutionSettings();
+    }
+    match /dissolutionSamplingSchedules/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /dissolutionSamplingRecords/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if false;
+    }
+    match /dissolutionRawData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionProcessedData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+    match /dissolutionCalibrationData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /dissolutionCalculations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionVesselResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionProfiles/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /dissolutionProfileComparisons/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionSimilarityResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionAcceptanceCriteria/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || canManageDissolutionMethods() || canApproveDissolutionCriteria();
+      allow create: if isValidId(docId) && canManageDissolutionMethods() &&
+        (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApproveDissolutionCriteria());
+      allow update: if isValidId(docId) && (canApproveDissolutionCriteria() ||
+        (canManageDissolutionMethods() && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApproveDissolutionCriteria();
+    }
+    match /dissolutionEvaluations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionReviews/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.ownerUid == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isValidId(docId) && canReviewDissolutionAnalyses() && request.resource.data.reviewerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionKineticAnalyses/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionIVRTStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /dissolutionIVPTStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create, update: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /dissolutionReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewDissolutionAnalyses();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionAIJobs/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canManageDissolutionSettings();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /dissolutionSettings/{docId} {
+      allow get, list: if isAuthenticated() || canManageDissolutionSettings();
+      allow create, update, delete: if canManageDissolutionSettings();
+    }
+    match /dissolutionAuditLogs/{logId} {
+      allow get, list: if canReviewDissolutionAnalyses() || canManageDissolutionSettings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+
+    function canManagePharmaSuiteContent() {
+      return isAuthenticated() && hasAdminPermission('managePharmaSuiteContent');
+    }
+    function canReviewPharmaSuiteRecords() {
+      return isAuthenticated() && hasAdminPermission('reviewPharmaSuiteRecords');
+    }
+    function canApprovePharmaSuiteRecords() {
+      return isAuthenticated() && hasAdminPermission('approvePharmaSuiteRecords');
+    }
+    function canManagePharmaSuiteSettings() {
+      return isAuthenticated() && (hasAdminPermission('managePharmaSuiteSettings') || hasAdminPermission('manageSystemSettings'));
+    }
+
+    match /formulationProjects/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationBatches/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationIngredients/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationExperiments/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationCompatibility/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationQbDProfiles/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /formulationDoEStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /preformulationStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /drugCharacterizationResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /stabilityStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /stabilityProtocols/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /stabilityResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /stabilityReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /analyticalMethodVersions/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /analyticalValidationStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /analyticalValidationResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qcProjects/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qcTestResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qcInvestigations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qaDeviations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qaCAPARecords/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qaChangeControls/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /qaAuditRecords/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /manufacturingProjects/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /manufacturingBatches/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /manufacturingSimulations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /manufacturingScaleUpStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /nanotechnologyProjects/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /nanoFormulations/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /nanoCharacterizationResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /nanoReleaseStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmacokineticStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmacokineticData/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmacokineticResults/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /bioequivalenceStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /ivivcStudies/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pbpkModels/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmaResearchProjects/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmaResearchExperiments/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmaResearchDatasets/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /pharmaResearchReports/{docId} {
+      allow get, list: if (isAuthenticated() && resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && isValidId(docId) && ((resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) || canReviewPharmaSuiteRecords() || canApprovePharmaSuiteRecords());
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    match /analyticalMethods/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaSuiteContent() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid && (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApprovePharmaSuiteRecords());
+      allow update: if isValidId(docId) && (canApprovePharmaSuiteRecords() || (isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApprovePharmaSuiteRecords();
+    }
+    match /qcSpecifications/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaSuiteContent() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid && (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApprovePharmaSuiteRecords());
+      allow update: if isValidId(docId) && (canApprovePharmaSuiteRecords() || (isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApprovePharmaSuiteRecords();
+    }
+    match /qaDocuments/{docId} {
+      allow get, list: if resource.data.approvalStatus == 'Approved' || (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaSuiteContent() || canApprovePharmaSuiteRecords();
+      allow create: if isAuthenticated() && isValidId(docId) && request.resource.data.userId == request.auth.uid && (!request.resource.data.keys().hasAny(['approvalStatus']) || request.resource.data.approvalStatus != 'Approved' || canApprovePharmaSuiteRecords());
+      allow update: if isValidId(docId) && (canApprovePharmaSuiteRecords() || (isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.approvalStatus != 'Approved' && resource.data.approvalStatus != 'Approved'));
+      allow delete: if canApprovePharmaSuiteRecords();
+    }
+    match /pharmaLabAuditLogs/{logId} {
+      allow get, list: if canReviewPharmaSuiteRecords() || canManagePharmaSuiteSettings() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    match /clinicalCaseAttempts/{attemptId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidId(attemptId)
+        && request.resource.data.keys().hasAll(['userId', 'caseId', 'caseTitle', 'selectedDiagnosisId', 'score', 'completedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.caseId is string
+        && request.resource.data.caseId.size() > 0 && request.resource.data.caseId.size() <= 100
+        && request.resource.data.caseTitle is string
+        && request.resource.data.caseTitle.size() <= 200
+        && request.resource.data.clinicalNote is string
+        && request.resource.data.clinicalNote.size() <= 4000
+        && request.resource.data.selectedDrpIds is list && request.resource.data.selectedDrpIds.size() <= 30
+        && request.resource.data.selectedInterventionIds is list && request.resource.data.selectedInterventionIds.size() <= 30
+        && request.resource.data.selectedMonitoringIds is list && request.resource.data.selectedMonitoringIds.size() <= 30
+        && request.resource.data.selectedCounselingIds is list && request.resource.data.selectedCounselingIds.size() <= 30
+        && request.resource.data.orderedWorkupIds is list && request.resource.data.orderedWorkupIds.size() <= 30;
+      allow update: if isAuthenticated()
+        && isValidId(attemptId)
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.clinicalNote is string
+        && request.resource.data.clinicalNote.size() <= 4000;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /clinicalCaseBookmarks/{bookmarkId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidId(bookmarkId)
+        && request.resource.data.keys().hasAll(['userId', 'caseId', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.caseId is string
+        && request.resource.data.caseId.size() > 0 && request.resource.data.caseId.size() <= 100;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // PHARMACEUTICAL NEWS & ALERTS CENTER
+    // =========================================================================
+
+    function canManagePharmaNews() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('managePharmaNews') ||
+        hasAdminPermission('manageContent')
+      );
+    }
+
+    function canApprovePharmaNews() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('approvePharmaNews')
+      );
+    }
+
+    function canManagePharmaNewsSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('managePharmaNewsSettings') ||
+        hasAdminPermission('manageSystemSettings')
+      );
+    }
+
+    match /pharmaNews/{articleId} {
+      allow get, list: if resource.data.publicationStatus == 'Published' || canManagePharmaNews() || canApprovePharmaNews();
+      allow create: if isValidId(articleId) && canManagePharmaNews() &&
+        (!request.resource.data.keys().hasAny(['publicationStatus']) || request.resource.data.publicationStatus != 'Published' || canApprovePharmaNews());
+      allow update: if isValidId(articleId) && (
+        canApprovePharmaNews() ||
+        (canManagePharmaNews() && request.resource.data.publicationStatus != 'Published' && resource.data.publicationStatus != 'Published')
+      );
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaNewsSources/{sourceId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(sourceId) && canManagePharmaNewsSettings();
+    }
+
+    match /pharmaNewsCategories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(categoryId) && canManagePharmaNewsSettings();
+    }
+
+    match /pharmaNewsIngestionJobs/{jobId} {
+      allow get, list: if canManagePharmaNews() || canManagePharmaNewsSettings();
+      allow create, update, delete: if false; // Server-managed ingestion records
+    }
+
+    match /pharmaNewsProcessingLogs/{logId} {
+      allow get, list: if canManagePharmaNews() || canManagePharmaNewsSettings();
+      allow create, update, delete: if false; // Immutable server processing logs
+    }
+
+    match /pharmaNewsVersions/{versionId} {
+      allow get, list: if isAuthenticated() || canManagePharmaNews() || canApprovePharmaNews();
+      allow create, update, delete: if false; // Immutable server version snapshots
+    }
+
+    match /pharmaNewsReviews/{reviewId} {
+      allow get, list: if canManagePharmaNews() || canApprovePharmaNews();
+      allow create: if isValidId(reviewId) && (canManagePharmaNews() || canApprovePharmaNews()) &&
+        request.resource.data.reviewerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /pharmaNewsDuplicates/{dupId} {
+      allow get, list: if canManagePharmaNews() || canApprovePharmaNews();
+      allow update: if isValidId(dupId) && (canManagePharmaNews() || canApprovePharmaNews());
+      allow create, delete: if false;
+    }
+
+    match /pharmaNewsCorrections/{corrId} {
+      allow get, list: if canManagePharmaNews() || canApprovePharmaNews() || (isAuthenticated() && resource.data.reportedByUid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidId(corrId) &&
+        request.resource.data.articleId is string &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() <= 2000;
+      allow update: if isValidId(corrId) && (canManagePharmaNews() || canApprovePharmaNews());
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaSafetyAlerts/{alertId} {
+      allow get, list: if resource.data.publicationStatus == 'Published' || canManagePharmaNews() || canApprovePharmaNews();
+      allow create: if isValidId(alertId) && canManagePharmaNews() &&
+        (!request.resource.data.keys().hasAny(['publicationStatus']) || request.resource.data.publicationStatus != 'Published' || canApprovePharmaNews());
+      allow update: if isValidId(alertId) && (canApprovePharmaNews() || canManagePharmaNews());
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaRegulatoryUpdates/{updateId} {
+      allow get, list: if resource.data.publicationStatus == 'Published' || canManagePharmaNews() || canApprovePharmaNews();
+      allow create: if isValidId(updateId) && canManagePharmaNews() &&
+        (!request.resource.data.keys().hasAny(['publicationStatus']) || request.resource.data.publicationStatus != 'Published' || canApprovePharmaNews());
+      allow update: if isValidId(updateId) && (canApprovePharmaNews() || canManagePharmaNews());
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaClinicalTrialUpdates/{trialId} {
+      allow get, list: if resource.data.publicationStatus == 'Published' || canManagePharmaNews() || canApprovePharmaNews();
+      allow create: if isValidId(trialId) && canManagePharmaNews() &&
+        (!request.resource.data.keys().hasAny(['publicationStatus']) || request.resource.data.publicationStatus != 'Published' || canApprovePharmaNews());
+      allow update: if isValidId(trialId) && (canApprovePharmaNews() || canManagePharmaNews());
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaResearchUpdates/{researchId} {
+      allow get, list: if resource.data.publicationStatus == 'Published' || canManagePharmaNews() || canApprovePharmaNews();
+      allow create, update: if isValidId(researchId) && (canApprovePharmaNews() || canManagePharmaNews());
+      allow delete: if canApprovePharmaNews();
+    }
+
+    match /pharmaNewsBookmarks/{bookmarkId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(bookmarkId) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.articleId is string;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /pharmaNewsSubscriptions/{uid} {
+      allow get: if isAuthenticated() && request.auth.uid == uid;
+      allow list: if canManagePharmaNewsSettings();
+      allow create, update: if isAuthenticated() && isValidId(uid) && request.auth.uid == uid;
+      allow delete: if isAuthenticated() && request.auth.uid == uid;
+    }
+
+    match /pharmaNewsNotifications/{notifId} {
+      allow get, list: if resource.data.userId == '*' || (isAuthenticated() && resource.data.userId == request.auth.uid) || canManagePharmaNewsSettings();
+      allow create, delete: if false; // Server-generated notifications
+      allow update: if isAuthenticated() && isValidId(notifId) &&
+        (resource.data.userId == '*' || resource.data.userId == request.auth.uid);
+    }
+
+    match /pharmaNewsDigestJobs/{jobId} {
+      allow get, list: if canManagePharmaNews() || canManagePharmaNewsSettings();
+      allow create, update, delete: if false;
+    }
+
+    match /pharmaNewsSettings/{settingId} {
+      allow get: if settingId == 'global' || canManagePharmaNewsSettings();
+      allow list: if canManagePharmaNewsSettings();
+      allow create, update: if isValidId(settingId) && canManagePharmaNewsSettings();
+      allow delete: if false;
+    }
+
+    match /pharmaNewsAuditLogs/{logId} {
+      allow get, list: if canManagePharmaNewsSettings() || canApprovePharmaNews() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false; // Strictly server-side immutable audit log
+    }
+
+    // =========================================================================
+    // ADVANCED LITERATURE & RESEARCH PAPER MANAGEMENT SYSTEM
+    // =========================================================================
+
+    function canManageLiteratureProviders() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageLiteratureProviders') ||
+        hasAdminPermission('manageIntegrations')
+      );
+    }
+
+    function canManageLiteratureSettings() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('manageLiteratureSettings') ||
+        hasAdminPermission('manageSystemSettings')
+      );
+    }
+
+    function canReviewLiteratureDuplicates() {
+      return isAdmin() && (
+        isSuperAdmin() ||
+        hasAdminPermission('reviewLiteratureDuplicates') ||
+        hasAdminPermission('manageResearch')
+      );
+    }
+
+    match /literaturePapers/{paperId} {
+      allow read: if true;
+      allow create, update, delete: if canManageLiteratureProviders() || canReviewLiteratureDuplicates();
+    }
+
+    match /literatureFullTextLocations/{locId} {
+      allow read: if true;
+      allow create, update, delete: if canManageLiteratureProviders();
+    }
+
+    match /literatureProviderConfigs/{providerKey} {
+      allow read: if isAuthenticated() || canManageLiteratureProviders();
+      allow create, update, delete: if canManageLiteratureProviders();
+    }
+
+    match /literatureDuplicateReviews/{dupId} {
+      allow get, list: if canReviewLiteratureDuplicates() || canManageLiteratureProviders();
+      allow update: if isValidId(dupId) && canReviewLiteratureDuplicates();
+      allow create, delete: if false;
+    }
+
+    match /userPaperLibraries/{entryId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(entryId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /userPaperCollections/{colId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(colId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /userPaperAnnotations/{annId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(annId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /userReadingProgress/{progressId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create, update: if isAuthenticated() && isValidId(progressId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureSearchHistory/{histId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(histId) && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureAIAnalyses/{analysisId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(analysisId) && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureReviewProjects/{reviewId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(reviewId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureAlerts/{alertId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidId(alertId) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureNotifications/{notifId} {
+      allow get, list: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create, delete: if false;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /literatureSettings/{settingId} {
+      allow get: if settingId == 'global' || canManageLiteratureSettings();
+      allow list: if canManageLiteratureSettings();
+      allow create, update: if isValidId(settingId) && canManageLiteratureSettings();
+      allow delete: if false;
+    }
+
+    match /literatureAuditLogs/{logId} {
+      allow get, list: if canManageLiteratureSettings() || canManageLiteratureProviders() || hasAdminPermission('viewAuditLogs');
+      allow create, update, delete: if false;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

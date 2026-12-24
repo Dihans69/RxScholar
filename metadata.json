@@ -1,0 +1,6 @@
+{
+  "name": "RxScholar",
+  "description": "Comprehensive pharmacy education, translational pharmaceutical sciences, and interactive 3D engineering platform featuring the RxScholar 3D Pharmaceutical Equipment Laboratory (interactive 3D apparatus mechanics, working principles, disassembly/assembly, and in-silico pharmacopoeial testing), RxScholar AI Writing Detector, AI Pharmacy Notes Generator & Syllabus Studio, AI Writing & Document Studio, Research Academy, Drug Interaction Database, Pharmacovigilance Center, Industrial Pharmacy Hub, Lab Knowledge Base, AI Compound Intelligence, Exam Prep Center, and High-Yield study notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
