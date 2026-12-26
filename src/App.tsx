@@ -15,6 +15,7 @@ import { HomeView } from './components/home/HomeView';
 import { CommandPalette, CommandPaletteNavigationParams } from './components/common/CommandPalette';
 import type { ResearchLabSubTab } from './components/research-lab/ResearchLabDashboard';
 import { systemControlService, SystemSettings } from './services/systemControlService';
+import { useMasterConfig } from './context/MasterConfigContext';
 
 // Code-split heavy views for fast initial load
 const lazyNamed = <T extends Record<string, any>, K extends keyof T>(
@@ -49,6 +50,7 @@ const PharmaLabPhase1Shell = lazyNamed(() => import('./components/pharma-lab/Pha
 const Lab3DMainView = lazyNamed(() => import('./components/pharma-lab-3d/Lab3DMainView'), 'Lab3DMainView');
 const AICompoundIntelligenceView = lazyNamed(() => import('./components/ai/AICompoundIntelligenceView'), 'AICompoundIntelligenceView');
 const ResearchDrugLabShell = lazyNamed(() => import('./components/research-drug-lab/ResearchDrugLabShell'), 'ResearchDrugLabShell');
+const DiscoveryAIShell = lazyNamed(() => import('./components/discovery-ai/DiscoveryAIShell'), 'DiscoveryAIShell');
 const ResearchAcademyDashboard = lazyNamed(() => import('./components/research-academy/ResearchAcademyDashboard'), 'ResearchAcademyDashboard');
 const ExamPrepCenterView = lazyNamed(() => import('./components/exam/ExamPrepCenterView'), 'ExamPrepCenterView');
 const MyRxScholarDashboardView = lazyNamed(() => import('./components/profile/MyRxScholarDashboardView'), 'MyRxScholarDashboardView');
@@ -98,10 +100,13 @@ import {
 
 function RxScholarMain() {
   const { user, bookmarks, toggleBookmark } = useAuth();
+  const { config: masterConfig, isTabAccessible } = useMasterConfig();
   const mainContentRef = useRef<HTMLDivElement>(null);
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<string>('home');
+  const [customPageSlug, setCustomPageSlug] = useState<string | null>(null);
+  const [masterBannerDismissed, setMasterBannerDismissed] = useState(false);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [activeNote, setActiveNote] = useState<NoteItem | null>(null);
   const [activeDrug, setActiveDrug] = useState<DrugMonograph | null>(null);
@@ -261,6 +266,16 @@ function RxScholarMain() {
 
   // Navigation Handlers
   const handleNavigateTab = (tabId: string) => {
+    if (tabId.startsWith('custom-page:')) {
+      const slug = tabId.slice('custom-page:'.length).trim();
+      setCustomPageSlug(slug || null);
+      setActiveTab('custom-page');
+      setMobileSidebarOpen(false);
+      if (mainContentRef.current) {
+        mainContentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
     if (tabId === 'admin') {
       window.location.hash = '#/admin';
     } else if (activeTab === 'admin') {
@@ -271,6 +286,7 @@ function RxScholarMain() {
     setActiveTab(tabId);
     setMobileSidebarOpen(false);
     // Reset specific active drilldowns when changing top tabs
+    if (tabId !== 'custom-page') setCustomPageSlug(null);
     if (tabId !== 'notes') setActiveNote(null);
     if (tabId !== 'drugs') setActiveDrug(null);
     if (tabId !== 'compounds') setActiveCompoundId(null);
@@ -384,6 +400,46 @@ function RxScholarMain() {
     );
   }
 
+  // Global Maintenance Gate (never locks out Admin Portal)
+  if (masterConfig.maintenance.enabled && activeTab !== 'admin') {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-4 shadow-2xl">
+          <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center mx-auto text-2xl">
+            🛠️
+          </div>
+          <h1 className="text-xl font-bold text-white">
+            {masterConfig.appIdentity.appDisplayName} — Scheduled Maintenance
+          </h1>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            {masterConfig.maintenance.message || 'We are performing scheduled platform upgrades. Please check back shortly.'}
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+            >
+              Check Again
+            </button>
+            {masterConfig.maintenance.allowAdminAccess && (
+              <button
+                onClick={() => handleNavigateTab('admin')}
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer"
+              >
+                Admin Console
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const activeTabAccess = isTabAccessible(activeTab);
+  const activeCustomPage = customPageSlug
+    ? masterConfig.pages.find((p) => p.slug === customPageSlug && p.status === 'published')
+    : undefined;
+
   return (
     <div className="flex h-screen w-full bg-[#F8FAFC] dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 overflow-hidden transition-colors duration-200">
       {/* 1. Desktop High Density Navy Sidebar */}
@@ -486,6 +542,44 @@ function RxScholarMain() {
                 </div>
               )}
 
+              {/* Master Admin Published Broadcast Banner */}
+              {masterConfig.maintenance.bannerActive &&
+                masterConfig.maintenance.bannerMessage &&
+                !masterBannerDismissed && (
+                  <div
+                    className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 shadow-md animate-fade-in ${
+                      masterConfig.maintenance.bannerLevel === 'critical'
+                        ? 'bg-rose-950/80 border-rose-500/80 text-rose-200'
+                        : masterConfig.maintenance.bannerLevel === 'warning'
+                        ? 'bg-amber-950/80 border-amber-500/80 text-amber-200'
+                        : masterConfig.maintenance.bannerLevel === 'success'
+                        ? 'bg-emerald-950/80 border-emerald-500/80 text-emerald-200'
+                        : 'bg-sky-950/80 border-sky-500/80 text-sky-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-base shrink-0">📢</span>
+                      <div>
+                        <span className="font-bold uppercase tracking-wider text-[10px] block opacity-80">
+                          {masterConfig.appIdentity.appDisplayName} Notice:
+                        </span>
+                        <span className="font-medium text-xs leading-relaxed">
+                          {masterConfig.maintenance.bannerMessage}
+                        </span>
+                      </div>
+                    </div>
+                    {masterConfig.maintenance.bannerDismissible && (
+                      <button
+                        onClick={() => setMasterBannerDismissed(true)}
+                        className="text-slate-400 hover:text-white px-2 py-1 rounded cursor-pointer text-xs font-semibold"
+                        title="Dismiss notice"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )}
+
               {/* Global Top Advertisement Slot */}
               <AdSlotRenderer
                 placement="global-top-banner"
@@ -493,7 +587,155 @@ function RxScholarMain() {
                 onNavigateTab={handleNavigateTab}
               />
 
+              {!activeTabAccess.allowed ? (
+                <div className="py-16 px-6 max-w-xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-4 shadow-sm">
+                  <div className="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto text-2xl">
+                    🔒
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                    Module Currently Unavailable
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {activeTabAccess.reason || 'This module is temporarily unavailable.'}
+                  </p>
+                  <button
+                    onClick={() => handleNavigateTab('home')}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                  >
+                    Return to Home
+                  </button>
+                </div>
+              ) : (
               <Suspense fallback={<ViewLoadingFallback />}>
+              {activeTab === 'custom-page' && (
+                activeCustomPage ? (
+                  <div className="space-y-6">
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-2">
+                      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                        {activeCustomPage.title}
+                      </h1>
+                      {activeCustomPage.description && (
+                        <p className="text-sm text-slate-600 dark:text-slate-300">
+                          {activeCustomPage.description}
+                        </p>
+                      )}
+                    </div>
+                    {[...activeCustomPage.sections]
+                      .filter((s) => s.visible)
+                      .sort((a, b) => a.order - b.order)
+                      .map((section) => {
+                        const toneMap: Record<string, string> = {
+                          emerald: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60',
+                          blue: 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60',
+                          amber: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60',
+                          rose: 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60',
+                          slate: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800',
+                        };
+                        const boxClass = toneMap[section.tone || 'slate'] || toneMap.slate;
+                        if (section.type === 'divider') {
+                          return <hr key={section.id} className="border-slate-200 dark:border-slate-800" />;
+                        }
+                        if (section.type === 'heading') {
+                          return (
+                            <div key={section.id} className="pt-2">
+                              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{section.title}</h2>
+                              {section.subtitle && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{section.subtitle}</p>
+                              )}
+                            </div>
+                          );
+                        }
+                        if (section.type === 'card_grid' || section.type === 'stats') {
+                          return (
+                            <section key={section.id} className="space-y-3">
+                              {section.title && (
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white">{section.title}</h3>
+                              )}
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {(section.items || []).map((item, idx) => (
+                                  <div key={idx} className={`p-4 rounded-xl border ${boxClass} space-y-1.5`}>
+                                    {item.value && (
+                                      <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                        {item.value}
+                                      </div>
+                                    )}
+                                    <div className="text-sm font-bold text-slate-900 dark:text-white">{item.title}</div>
+                                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                      {item.description}
+                                    </p>
+                                    {item.targetTab && (
+                                      <button
+                                        onClick={() => handleNavigateTab(item.targetTab!)}
+                                        className="pt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                                      >
+                                        Open module →
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          );
+                        }
+                        if (section.type === 'accordion') {
+                          return (
+                            <section key={section.id} className="space-y-2">
+                              {section.title && (
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white">{section.title}</h3>
+                              )}
+                              {(section.items || []).map((item, idx) => (
+                                <details key={idx} className={`p-4 rounded-xl border ${boxClass}`}>
+                                  <summary className="text-sm font-semibold text-slate-900 dark:text-white cursor-pointer">
+                                    {item.title}
+                                  </summary>
+                                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+                                    {item.description}
+                                  </p>
+                                </details>
+                              ))}
+                            </section>
+                          );
+                        }
+                        return (
+                          <section key={section.id} className={`p-6 rounded-2xl border ${boxClass} space-y-2`}>
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white">{section.title}</h3>
+                            {section.subtitle && (
+                              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{section.subtitle}</p>
+                            )}
+                            {section.body && (
+                              <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                                {section.body}
+                              </p>
+                            )}
+                            {section.ctaLabel && section.ctaTargetTab && (
+                              <div className="pt-2">
+                                <button
+                                  onClick={() => handleNavigateTab(section.ctaTargetTab!)}
+                                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                                >
+                                  {section.ctaLabel}
+                                </button>
+                              </div>
+                            )}
+                          </section>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <div className="py-16 text-center space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">Page Not Found</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      This custom page is either unpublished or does not exist.
+                    </p>
+                    <button
+                      onClick={() => handleNavigateTab('home')}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Go Home
+                    </button>
+                  </div>
+                )
+              )}
               {activeTab === 'home' && (
                 <HomeView
                   categories={SUBJECT_CATEGORIES}
@@ -772,6 +1014,9 @@ function RxScholarMain() {
                   onNavigateTab={handleNavigateTab}
                 />
               )}
+              {activeTab === 'discovery-ai' && (
+                <DiscoveryAIShell onNavigateTab={handleNavigateTab} />
+              )}
               {activeTab === 'drug-lab' && (
                 <ResearchDrugLabShell
                   initialLab="drug"
@@ -835,6 +1080,7 @@ function RxScholarMain() {
               {activeTab === 'privacy' && <LegalPages initialTab="privacy" />}
               {activeTab === 'terms' && <LegalPages initialTab="terms" />}
               </Suspense>
+              )}
 
               {/* Pre-Footer Advertisement Banner */}
               <AdSlotRenderer

@@ -39,6 +39,19 @@ import {
   GraduationCap,
   FlaskConical,
   Factory,
+  Search,
+  Palette,
+  DatabaseBackup,
+  History,
+  Wrench,
+  Workflow,
+  ToggleLeft,
+  Navigation,
+  LayoutTemplate,
+  Bot,
+  Rocket,
+  HeartPulse,
+  Radio,
 } from 'lucide-react';
 import {
   NoteItem,
@@ -59,7 +72,7 @@ import { adminAuthService } from '../../services/adminAuthService';
 import { firebaseCloudFunctions } from '../../firebase/cloudFunctionsClient';
 
 // Sub-components
-import { AdminLoginView } from './AdminLoginView';
+import { AuthModal } from '../auth/AuthModal';
 import { AdminSecurityActivityLog } from './AdminSecurityActivityLog';
 import { AdminAccountManager } from './AdminAccountManager';
 import { AdminOverview } from './AdminOverview';
@@ -106,6 +119,11 @@ import { AdminDissolutionManager } from './AdminDissolutionManager';
 import { AdminPharmaSuiteManager } from './AdminPharmaSuiteManager';
 import { AdminPharmaNewsManager } from './AdminPharmaNewsManager';
 import { AdminLiteratureManager } from './AdminLiteratureManager';
+import { AdminDiscoveryAIManager } from './AdminDiscoveryAIManager';
+import { AdminDataIntegrityManager } from './AdminDataIntegrityManager';
+import { MasterControlCenter, MasterControlSection } from './master/MasterControlCenter';
+import { SetupWelcomeBanner } from './master/SetupWelcomeBanner';
+import { AdminDatabaseResetCenter } from './AdminDatabaseResetCenter';
 import { systemControlService, SystemSettings } from '../../services/systemControlService';
 
 interface AdminDashboardProps {
@@ -159,7 +177,10 @@ type AdminTab =
   | 'dissolution-admin'
   | 'pharma-suite-admin'
   | 'pharma-news-admin'
-  | 'literature-admin';
+  | 'literature-admin'
+  | 'discovery-ai-admin'
+  | 'data-integrity-admin'
+  | MasterControlSection;
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   notes,
@@ -176,6 +197,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [systemSubTab, setSystemSubTab] = useState<SystemControlSubTab>('features');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [adminSearch, setAdminSearch] = useState('');
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(systemControlService.getSettings());
   const [tasksSummary, setTasksSummary] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -190,6 +212,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Privileged confirmation modal for DB reseed
   const [showSeedModal, setShowSeedModal] = useState(false);
+  const [seedUnlocked, setSeedUnlocked] = useState(false);
   const [seedPassword, setSeedPassword] = useState('');
   const [seedLoading, setSeedLoading] = useState(false);
   const [seedError, setSeedError] = useState<string | null>(null);
@@ -316,19 +339,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
 
-    try {
-      await DbService.seedAllContent();
-      setShowSeedModal(false);
-      setSeedPassword('');
-      showStatus('Academic database and clinical datasets re-seeded successfully.');
-      onRefreshData();
-      await loadReports();
-      await loadUsers();
-    } catch (err: any) {
-      setSeedError(err.message || 'Database re-seed failed.');
-    } finally {
-      setSeedLoading(false);
-    }
+    setSeedPassword('');
+    setSeedUnlocked(true);
+    setSeedLoading(false);
   };
 
   // Master Admin Credentials Editing State
@@ -390,12 +403,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  // If NOT authenticated as administrator, show the secure login view
+  // If NOT authenticated as administrator, show the unified Sign In flow
   if (!adminSession) {
     return (
-      <AdminLoginView
-        onLoginSuccess={(session) => setAdminSession(session)}
-        onExit={onExit || (() => { window.location.hash = ''; })}
+      <AuthModal
+        isOpen
+        inline
+        adminOnly
+        onAdminLoginSuccess={(session) => setAdminSession(session)}
+        onClose={onExit || (() => { window.location.hash = ''; })}
       />
     );
   }
@@ -516,6 +532,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     'pharma-suite-admin': 'managePharmaSuiteSettings',
     'pharma-news-admin': 'managePharmaNewsSettings',
     'literature-admin': 'manageLiteratureProviders',
+    'discovery-ai-admin': 'manageDiscoveryAI',
+    'data-integrity-admin': 'manageDataIntegrity',
   };
 
   const canAccessTab = (tab: AdminTab): boolean => {
@@ -664,6 +682,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           adminSession.permissions?.reviewLiteratureDuplicates === true
         );
       }
+      if (tab.startsWith('master-')) {
+        return adminSession.permissions?.manageSystemSettings === true;
+      }
       const perm = tabPermissionMap[tab];
       return perm ? adminSession.permissions?.[perm] === true : false;
     }
@@ -671,6 +692,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const navGroups: NavGroup[] = [
+    {
+      title: 'Master Control Center',
+      items: [
+        { id: 'master-setup-wizard', tab: 'master-setup-wizard', label: 'Initial Setup Wizard', icon: Rocket, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-setup-health', tab: 'master-setup-health', label: 'Setup & Health Centre', icon: HeartPulse, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-sync-monitor', tab: 'master-sync-monitor', label: 'Propagation & Sync Monitor', icon: Radio, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-identity', tab: 'master-identity', label: 'Identity & Theme Designer', icon: Palette, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-features', tab: 'master-features', label: 'Feature Registry', icon: ToggleLeft, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-settings', tab: 'master-settings', label: 'Universal Settings', icon: Sliders, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-pages', tab: 'master-pages', label: 'Visual Page Builder & CMS', icon: LayoutTemplate, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-navigation', tab: 'master-navigation', label: 'Navigation Manager', icon: Navigation, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-safety', tab: 'master-safety', label: 'Safety & Comms Services', icon: ShieldAlert, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-ai-prompts', tab: 'master-ai-prompts', label: 'AI Models & Prompts', icon: Bot, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-workflows', tab: 'master-workflows', label: 'Workflow Automation', icon: Workflow, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-roles', tab: 'master-roles', label: 'Custom Admin Roles', icon: ShieldCheck, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-monitoring', tab: 'master-monitoring', label: 'Live Monitoring & Audit', icon: Activity, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-versions', tab: 'master-versions', label: 'Versions & Rollback', icon: History, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-backups', tab: 'master-backups', label: 'Backup & Recovery', icon: DatabaseBackup, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+        { id: 'master-capabilities', tab: 'master-capabilities', label: 'Capability Tracker', icon: Wrench, superAdminOnly: true, requiredPermission: 'manageSystemSettings' },
+      ],
+    },
     {
       title: 'Executive & Audit',
       items: [
@@ -916,6 +958,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           icon: BookOpen,
           requiredPermission: 'manageLiteratureProviders',
         },
+        {
+          id: 'discovery-ai-admin',
+          tab: 'discovery-ai-admin',
+          label: 'Discovery AI Manager',
+          icon: Sparkles,
+          requiredPermission: 'manageDiscoveryAI',
+        },
+        {
+          id: 'data-integrity-admin',
+          tab: 'data-integrity-admin',
+          label: 'Data Integrity & Duplicates',
+          icon: Shield,
+          requiredPermission: 'manageDataIntegrity',
+        },
       ],
     },
     {
@@ -1022,6 +1078,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        const q = adminSearch.trim().toLowerCase();
+        if (q && !item.label.toLowerCase().includes(q) && !group.title.toLowerCase().includes(q) && !item.tab.toLowerCase().includes(q)) {
+          return false;
+        }
         if (isSuperAdmin) return true;
         if (isFirebaseSession && adminSession.role === 'ADMIN') {
           if (item.tab === 'accounts' || item.tab === 'api-integrations') return false;
@@ -1115,6 +1175,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 onClick={() => {
                   setSeedPassword('');
                   setSeedError(null);
+                  setSeedUnlocked(isFirebaseSession);
                   setShowSeedModal(true);
                 }}
                 id="admin-reseed-data-btn"
@@ -1220,6 +1281,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             mobileNavOpen ? 'block' : 'hidden'
           } lg:block w-full lg:w-64 shrink-0 bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-5 lg:sticky lg:top-4 max-h-[82vh] overflow-y-auto`}
         >
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={adminSearch}
+              onChange={(e) => setAdminSearch(e.target.value)}
+              placeholder="Search all controls..."
+              className="w-full pl-8 pr-7 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-hidden focus:border-rose-500/60"
+            />
+            {adminSearch && (
+              <button
+                type="button"
+                onClick={() => setAdminSearch('')}
+                className="absolute right-2 top-2 text-slate-500 hover:text-white cursor-pointer"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           {visibleGroups.map((group) => (
             <div key={group.title} className="space-y-1">
               <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -1308,7 +1389,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {activeTab === 'overview' && (
-            <AdminOverview
+            <>
+              {canAccessTab('master-setup-wizard') && (
+                <SetupWelcomeBanner
+                  onStartSetup={() => setActiveTab('master-setup-wizard')}
+                  onViewOverview={() => setActiveTab('master-setup-health')}
+                />
+              )}
+              <AdminOverview
               notes={notes}
               mcqs={mcqs}
               questions={questions}
@@ -1346,6 +1434,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 setActiveTab('system-controls');
               }}
             />
+            </>
           )}
 
           {activeTab === 'knowledge-intelligence' && canAccessTab('knowledge-intelligence') && (
@@ -1433,6 +1522,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
           {activeTab === 'literature-admin' && canAccessTab('literature-admin') && (
             <AdminLiteratureManager />
+          )}
+          {activeTab === 'discovery-ai-admin' && canAccessTab('discovery-ai-admin') && (
+            <AdminDiscoveryAIManager />
+          )}
+          {activeTab === 'data-integrity-admin' && canAccessTab('data-integrity-admin') && (
+            <AdminDataIntegrityManager />
           )}
 
           {activeTab === 'subadmins-tasks' && (
@@ -1610,69 +1705,114 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {activeTab === 'ads' && canAccessTab('ads') && (
             <AdminAdsManager onSetStatusMessage={showStatus} />
           )}
+
+          {activeTab.startsWith('master-') && canAccessTab(activeTab) && (
+            <MasterControlCenter
+              section={activeTab as MasterControlSection}
+              onSelectSection={(sec) => setActiveTab(sec)}
+              onJumpToAdminTab={(tabId) => {
+                const target = tabId as AdminTab;
+                if (canAccessTab(target)) setActiveTab(target);
+              }}
+            />
+          )}
         </div>
       </div>
 
-      {/* PRIVILEGED OPERATION MODAL: Confirm Master Password for Database Reseed */}
+      {/* PRIVILEGED OPERATION MODAL: Per-Section Database Reset & Live Progress */}
       {showSeedModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+          <div className={`w-full ${seedUnlocked ? 'max-w-3xl' : 'max-w-md'} bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto`}>
             <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-rose-400" />
-                <span>Privileged Operation Verification</span>
+                <span>{seedUnlocked ? 'Database Reset & Reseed Center' : 'Privileged Operation Verification'}</span>
               </h3>
-              <button onClick={() => setShowSeedModal(false)} className="text-slate-400 hover:text-white">
+              <button
+                onClick={() => {
+                  setShowSeedModal(false);
+                  setSeedUnlocked(false);
+                }}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-              Restoring default pharmacy curriculum and datasets from master schemas will overwrite custom modifications. For security, please re-authenticate with your master password:
-            </p>
-
-            {seedError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 font-medium">
-                {seedError}
-              </div>
-            )}
-
-            <form onSubmit={handleExecuteSeed} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Master Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="password"
-                    required
-                    autoFocus
-                    value={seedPassword}
-                    onChange={(e) => setSeedPassword(e.target.value)}
-                    placeholder="••••••••••••••••"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
+            {seedUnlocked ? (
+              <div className="space-y-4">
+                <AdminDatabaseResetCenter
+                  compact
+                  onRefreshData={async () => {
+                    onRefreshData();
+                    await loadReports();
+                    await loadUsers();
+                  }}
+                  onSetStatusMessage={showStatus}
+                />
+                <div className="flex justify-end pt-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSeedModal(false);
+                      setSeedUnlocked(false);
+                    }}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
+            ) : (
+              <>
+                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  Verify your Master Password to open the Database Reset &amp; Reseed Center (where you can reset all sections or any individual section with live percentage progress):
+                </p>
 
-              <div className="flex gap-2 pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowSeedModal(false)}
-                  className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={seedLoading || !seedPassword}
-                  className="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
-                >
-                  {seedLoading ? 'Verifying...' : 'Authorize Re-Seed'}
-                </button>
-              </div>
-            </form>
+                {seedError && (
+                  <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 font-medium">
+                    {seedError}
+                  </div>
+                )}
+
+                <form onSubmit={handleExecuteSeed} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      Master Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                      <input
+                        type="password"
+                        required
+                        autoFocus
+                        value={seedPassword}
+                        onChange={(e) => setSeedPassword(e.target.value)}
+                        placeholder="••••••••••••••••"
+                        className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setShowSeedModal(false)}
+                      className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={seedLoading || !seedPassword}
+                      className="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {seedLoading ? 'Verifying...' : 'Unlock Reset Center'}
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

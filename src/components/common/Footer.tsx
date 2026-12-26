@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, Shield, Heart, ExternalLink } from 'lucide-react';
 import { SUBJECT_CATEGORIES } from '../../data/initialData';
+import { useMasterConfig } from '../../context/MasterConfigContext';
 
 interface FooterProps {
   setCurrentTab?: (tab: string) => void;
@@ -13,6 +14,8 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigate,
   onSelectSubject,
 }) => {
+  const { config: masterConfig } = useMasterConfig();
+  const footerCustomPages = masterConfig.pages.filter((p) => p.status === 'published' && p.showInFooter);
   const navigateTo = (tab: string) => {
     const handler = setCurrentTab || onNavigate;
     if (handler) {
@@ -28,7 +31,9 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              <strong>Medical & Educational Disclaimer:</strong> RxScholar content is strictly curated for pharmacy students, educators, and healthcare professionals for educational purposes only. Not intended as direct medical advice.
+              <strong>Medical & Educational Disclaimer:</strong>{' '}
+              {masterConfig.appIdentity.disclaimerText ||
+                'RxScholar content is strictly curated for pharmacy students, educators, and healthcare professionals for educational purposes only. Not intended as direct medical advice.'}
             </span>
           </div>
           <button
@@ -46,14 +51,16 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white font-serif font-black text-lg">
-                Rx
+                {masterConfig.branding.logoText || 'Rx'}
               </div>
               <span className="text-xl font-bold font-serif text-white tracking-tight">
-                RxScholar<span className="text-emerald-500">.</span>
+                {masterConfig.appIdentity.appDisplayName || 'RxScholar'}
+                <span className="text-emerald-500">.</span>
               </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              The premier peer-reviewed open platform for pharmacy students, residents, and clinical pharmacists. High-yield lecture notes, 1,000+ board-style MCQs (GPAT/NAPLEX/NIPER), clinical drug monographs, and real-time pharmaceutical research.
+              {masterConfig.appIdentity.description ||
+                'The premier peer-reviewed open platform for pharmacy students, residents, and clinical pharmacists.'}
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
               <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
@@ -193,6 +200,16 @@ export const Footer: React.FC<FooterProps> = ({
                   Curriculum Directory
                 </button>
               </li>
+              {footerCustomPages.map((pg) => (
+                <li key={pg.id}>
+                  <button
+                    onClick={() => navigateTo(`custom-page:${pg.slug}`)}
+                    className="hover:text-emerald-400 transition text-left"
+                  >
+                    {pg.title}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -220,7 +237,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Copyright */}
         <div className="mt-8 pt-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-          <p>© 2026 RxScholar Education Network. All rights reserved.</p>
+          <p>{masterConfig.appIdentity.copyrightText || '© 2026 RxScholar Education Network. All rights reserved.'}</p>
           <p className="flex items-center gap-1">
             Built with rigorous pharmaceutical precision for pharmacy scholars worldwide.
           </p>

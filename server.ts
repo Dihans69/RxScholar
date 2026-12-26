@@ -103,6 +103,9 @@ import { registerDissolutionRoutes } from './src/server/registerDissolutionRoute
 import { registerPharmaSuiteRoutes } from './src/server/registerPharmaSuiteRoutes';
 import { registerPharmaNewsRoutes } from './src/server/registerPharmaNewsRoutes';
 import { registerLiteratureCenterRoutes } from './src/server/registerLiteratureCenterRoutes';
+import { registerDiscoveryAiRoutes } from './src/server/registerDiscoveryAiRoutes';
+import { registerMasterAdminRoutes } from './src/server/registerMasterAdminRoutes';
+import { MasterAdminRepository } from './src/server/masterAdminRepository';
 import {
   INITIAL_COURSES,
   INITIAL_BOARDS,
@@ -6574,6 +6577,39 @@ async function startServer() {
     }
   );
 
+  // Real server-side enforcement for Master Admin feature toggles & maintenance mode
+  const apiFeatureGates: Array<{ prefix: string; featureId: string }> = [
+    { prefix: '/api/discovery-ai', featureId: 'discoveryAi' },
+    { prefix: '/api/pharmacy-notes', featureId: 'aiPharmacyNotes' },
+    { prefix: '/api/ai-detector', featureId: 'aiDetector' },
+    { prefix: '/api/writing-studio', featureId: 'aiWritingStudio' },
+    { prefix: '/api/presentations', featureId: 'pptStudio' },
+    { prefix: '/api/lab3d', featureId: 'lab3D' },
+    { prefix: '/api/research-drug-lab', featureId: 'researchLab' },
+    { prefix: '/api/pv-center', featureId: 'pharmacovigilance' },
+    { prefix: '/api/industrial-pharmacy', featureId: 'industrialPharmacy' },
+    { prefix: '/api/pharma-lab', featureId: 'pharmaLab' },
+    { prefix: '/api/hplc-sst', featureId: 'pharmaLab' },
+    { prefix: '/api/pharma-news', featureId: 'pharmaNews' },
+    { prefix: '/api/literature', featureId: 'literatureCenter' },
+    { prefix: '/api/ddi', featureId: 'ddiAnalyzer' },
+  ];
+  for (const gate of apiFeatureGates) {
+    app.use(gate.prefix, (req, res, next) => {
+      // Allow read-only status probes for health checks
+      if (req.path === '/tools/status' || req.path === '/status') return next();
+      const check = MasterAdminRepository.checkFeatureAccess(gate.featureId);
+      if (!check.allowed) {
+        return res.status(check.status || 403).json({
+          success: false,
+          code: check.status === 503 ? 'FEATURE_MAINTENANCE' : 'FEATURE_DISABLED',
+          error: check.reason || 'This module is currently unavailable.',
+        });
+      }
+      next();
+    });
+  }
+
   registerResearchDrugLabRoutes(app, resolveUserActor, requireAIPermission);
   registerPvCenterRoutes(app, resolveUserActor, requireAIPermission);
   registerIndustrialPharmacyRoutes(app, resolveUserActor, requireAIPermission);
@@ -6585,6 +6621,8 @@ async function startServer() {
   registerPharmaSuiteRoutes(app, resolveUserActor, requireAIPermission);
   registerPharmaNewsRoutes(app, resolveUserActor, requireAIPermission);
   registerLiteratureCenterRoutes(app, resolveUserActor, requireAIPermission);
+  registerDiscoveryAiRoutes(app, resolveUserActor, requireAIPermission);
+  registerMasterAdminRoutes(app, requireAIPermission);
 
   // ----------------------------------------------------
   // VITE MIDDLEWARE (DEV) & STATIC FILES (PROD)

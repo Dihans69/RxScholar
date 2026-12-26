@@ -47,7 +47,7 @@ import {
 } from '../../types';
 import { SUBJECT_CATEGORIES } from '../../data/initialData';
 import { ALL_RESEARCH_CATEGORIES, RESEARCH_STUDY_TYPES } from '../../data/researchCategories';
-import { DbService } from '../../services/dbService';
+import { DbService, DbSectionKey, DbSeedProgress } from '../../services/dbService';
 
 interface AdminContentManagerProps {
   notes?: NoteItem[];
@@ -135,6 +135,44 @@ export const AdminContentManager: React.FC<AdminContentManagerProps> = ({
   // Tags state
   const [tagsList, setTagsList] = useState<TagItem[]>([]);
   const [newTagName, setNewTagName] = useState('');
+
+  // Per-section database reset state
+  const [sectionResetConfirm, setSectionResetConfirm] = useState(false);
+  const [sectionResetBusy, setSectionResetBusy] = useState(false);
+  const [sectionResetProgress, setSectionResetProgress] = useState<DbSeedProgress | null>(null);
+
+  const subTabToDbKey: Partial<Record<typeof contentSubTab, DbSectionKey>> = {
+    notes: 'notes',
+    mcqs: 'mcqs',
+    qa: 'qa',
+    news: 'news',
+    research: 'research',
+    drugs: 'drugs',
+    tags: 'tags',
+  };
+
+  const handleResetActiveSection = async () => {
+    const dbKey = subTabToDbKey[contentSubTab];
+    if (!dbKey || sectionResetBusy) return;
+    setSectionResetConfirm(false);
+    setSectionResetBusy(true);
+    try {
+      const res = await DbService.resetSection(dbKey, {
+        syncFirestore: true,
+        clearExistingFirestore: false,
+        onProgress: (p) => setSectionResetProgress({ ...p }),
+      });
+      const r = res.results[dbKey];
+      if (dbKey === 'tags') {
+        const updatedTags = await DbService.getTags();
+        setTagsList(updatedTags);
+      }
+      onRefreshData();
+      onSetStatusMessage(`${r.label}: 100% — ${r.message}`);
+    } finally {
+      setSectionResetBusy(false);
+    }
+  };
 
   // Note Modal State
   const [noteModalOpen, setNoteModalOpen] = useState(false);
@@ -853,6 +891,82 @@ export const AdminContentManager: React.FC<AdminContentManagerProps> = ({
           );
         })}
       </div>
+
+      {/* Per-Section Reset Database Bar with Live Percentage */}
+      {!readOnly && subTabToDbKey[contentSubTab] && (
+        <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-slate-300 font-medium">
+              Reset only the <strong className="text-white uppercase">{contentSubTab}</strong> database section to default catalog values:
+            </span>
+            <div className="flex items-center gap-2">
+              {sectionResetConfirm ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={sectionResetBusy}
+                    onClick={handleResetActiveSection}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer"
+                  >
+                    Confirm Reset ({contentSubTab})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSectionResetConfirm(false)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={sectionResetBusy}
+                  onClick={() => setSectionResetConfirm(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${sectionResetBusy ? 'animate-spin' : ''}`} />
+                  <span>
+                    {sectionResetBusy
+                      ? `Resetting ${sectionResetProgress?.overallPercent ?? 0}%`
+                      : `Reset ${contentSubTab.toUpperCase()} DB`}
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+          {sectionResetProgress && sectionResetProgress.currentSectionKey === null && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] font-mono text-emerald-300">
+                <span>
+                  {sectionResetProgress.results[subTabToDbKey[contentSubTab]!]?.message || sectionResetProgress.currentTask}
+                </span>
+                <span className="font-bold">{sectionResetProgress.overallPercent}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-150"
+                  style={{ width: `${sectionResetProgress.overallPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+          {sectionResetBusy && sectionResetProgress && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] font-mono text-sky-300">
+                <span>{sectionResetProgress.currentTask}</span>
+                <span className="font-bold">{sectionResetProgress.overallPercent}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-sky-400 transition-all duration-150"
+                  style={{ width: `${sectionResetProgress.overallPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ---------------- 0. 3D EQUIPMENT & COMPONENTS CRUD TAB ---------------- */}
       {contentSubTab === '3d-equipment' && (

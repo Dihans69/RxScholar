@@ -26,6 +26,24 @@ class AdminAuthService {
     this.setupInactivityWatcher();
   }
 
+  private saveSession(session: AdminSession) {
+    this.currentSession = session;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      // Keep session in memory if browser/iframe blocks sessionStorage
+    }
+    this.notify();
+  }
+
+  private clearStoredSession() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
   private restoreSession() {
     try {
       const stored = sessionStorage.getItem(STORAGE_KEY);
@@ -34,7 +52,7 @@ class AdminAuthService {
         if (new Date(parsed.expiresAt).getTime() > Date.now()) {
           this.currentSession = parsed;
         } else {
-          sessionStorage.removeItem(STORAGE_KEY);
+          this.clearStoredSession();
           this.currentSession = null;
         }
       }
@@ -209,16 +227,75 @@ class AdminAuthService {
         expiresAt: new Date(now + INACTIVITY_TIMEOUT_MS).toISOString(),
       };
 
-      this.currentSession = session;
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-      this.notify();
+      this.saveSession(session);
       return { success: true, session };
     } catch (err: any) {
-      const msg = String(err?.message || 'Firebase administrator authentication failed.');
+      const code = String(err?.code || '');
+      let message = String(err?.message || 'Firebase administrator authentication failed.').replace(
+        /^Firebase:\s*/i,
+        ''
+      );
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        message =
+          'No matching Firebase Admin account found for that email and password. If you are using the built-in admin credentials, switch to the Express Console tab.';
+      } else if (code === 'auth/invalid-email') {
+        message =
+          'Please enter a valid email address for Firebase Admin, or switch to the Express Console tab to sign in with a username.';
+      } else if (code === 'auth/operation-not-allowed') {
+        message =
+          'Email/Password sign-in is not enabled in Firebase Authentication. Use the Express Console tab instead.';
+      } else if (code === 'auth/network-request-failed') {
+        message = 'Network error reaching Firebase Authentication. Please try again.';
+      } else if (code === 'auth/too-many-requests') {
+        message = 'Too many failed Firebase sign-in attempts. Please wait a few minutes and try again.';
+      }
       return {
         success: false,
-        error: msg.replace(/^Firebase:\s*/i, ''),
+        error: message,
       };
+    }
+  }
+
+  /**
+   * Checks the currently signed-in Firebase Auth user and activates an AdminSession
+   * only if they hold verified admin/superAdmin custom claims and an active adminProfiles doc.
+   * Returns null for standard non-admin users without signing them out.
+   */
+  public async tryActivateFirebaseAdminSession(): Promise<AdminSession | null> {
+    try {
+      const current = auth.currentUser;
+      if (!current) return null;
+
+      const tokenRes = await current.getIdTokenResult(true);
+      const hasAdminClaim = tokenRes.claims?.admin === true || tokenRes.claims?.superAdmin === true;
+      if (!hasAdminClaim) return null;
+
+      const profile = await fetchAdminProfileDoc(current.uid);
+      if (!profile || profile.status !== 'active') return null;
+
+      await firebaseCloudFunctions.updateLastLogin().catch(() => {});
+
+      const isSuper = tokenRes.claims?.superAdmin === true && profile.adminRole === 'super_admin';
+      const now = Date.now();
+      const session: AdminSession = {
+        token: tokenRes.token,
+        adminId: current.uid,
+        firebaseUid: current.uid,
+        email: profile.email || current.email || '',
+        username: (profile.email || current.email || 'admin').split('@')[0],
+        displayName: profile.displayName || current.displayName || 'RxScholar Administrator',
+        role: isSuper ? 'SUPER_ADMIN' : 'ADMIN',
+        authProvider: 'firebase',
+        permissions: isSuper ? DEFAULT_SUPER_ADMIN_PERMISSIONS : profile.permissions,
+        is2FAEnabled: false,
+        issuedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + INACTIVITY_TIMEOUT_MS).toISOString(),
+      };
+
+      this.saveSession(session);
+      return session;
+    } catch {
+      return null;
     }
   }
 
@@ -238,9 +315,21 @@ class AdminAuthService {
       await auth.currentUser?.getIdTokenResult(true);
       return await this.refreshFirebaseAdminSession();
     } catch (err: any) {
+      const code = String(err?.code || '');
+      const rawMsg = String(err?.message || 'Initial Super Admin bootstrap failed.').replace(
+        /^Firebase:\s*/i,
+        ''
+      );
+      const isMissingFunction =
+        code === 'functions/not-found' ||
+        code === 'functions/internal' ||
+        rawMsg.toLowerCase().includes('not found') ||
+        rawMsg.toLowerCase().includes('cors');
       return {
         success: false,
-        error: String(err?.message || 'Initial Super Admin bootstrap failed.').replace(/^Firebase:\s*/i, ''),
+        error: isMissingFunction
+          ? 'The bootstrapInitialAdmin Cloud Function is not deployed in this environment. Use the Express Console tab to sign in.'
+          : rawMsg,
       };
     }
   }
@@ -253,6 +342,13 @@ class AdminAuthService {
     session?: AdminSession;
     error?: string;
   }> {
+    if (typeof (auth as any).authStateReady === 'function') {
+      try {
+        await (auth as any).authStateReady();
+      } catch {
+        // Proceed with currentUser check
+      }
+    }
     const current = auth.currentUser;
     if (!current) {
       await this.logout();
@@ -288,9 +384,7 @@ class AdminAuthService {
       expiresAt: new Date(now + INACTIVITY_TIMEOUT_MS).toISOString(),
     };
 
-    this.currentSession = session;
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    this.notify();
+    this.saveSession(session);
     return { success: true, session };
   }
 
@@ -324,9 +418,7 @@ class AdminAuthService {
 
       if (res.ok && data.success) {
         if (data.session) {
-          this.currentSession = { ...data.session, authProvider: 'express' };
-          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-          this.notify();
+          this.saveSession({ ...data.session, authProvider: 'express' });
         }
         return data;
       }
@@ -368,10 +460,9 @@ class AdminAuthService {
       const data = await res.json();
 
       if (res.ok && data.success && data.session) {
-        this.currentSession = { ...data.session, authProvider: 'express' };
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-        this.notify();
-        return { success: true, session: this.currentSession };
+        const nextSession = { ...data.session, authProvider: 'express' as const };
+        this.saveSession(nextSession);
+        return { success: true, session: nextSession };
       }
 
       return { success: false, error: data.error || 'Invalid 2FA authentication code.' };
@@ -399,16 +490,20 @@ class AdminAuthService {
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.session) {
-          this.currentSession = { ...data.session, authProvider: 'express' };
-          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-          this.notify();
+          this.saveSession({ ...data.session, authProvider: 'express' });
           return true;
         }
       }
-    } catch {}
-
-    this.logout();
-    return false;
+      if (res.status === 401 || res.status === 403) {
+        this.logout();
+        return false;
+      }
+      // Preserve session on transient 5xx responses
+      return false;
+    } catch {
+      // Preserve session on transient network errors
+      return false;
+    }
   }
 
   /**
@@ -430,7 +525,7 @@ class AdminAuthService {
       } catch {}
     }
     this.currentSession = null;
-    sessionStorage.removeItem(STORAGE_KEY);
+    this.clearStoredSession();
     this.notify();
   }
 
@@ -599,9 +694,7 @@ class AdminAuthService {
       });
       const data = await res.json();
       if (data.success && this.currentSession) {
-        this.currentSession.is2FAEnabled = true;
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-        this.notify();
+        this.saveSession({ ...this.currentSession, is2FAEnabled: true });
       }
       return data;
     } catch (err: any) {
@@ -621,9 +714,7 @@ class AdminAuthService {
       });
       const data = await res.json();
       if (data.success && this.currentSession) {
-        this.currentSession.is2FAEnabled = false;
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-        this.notify();
+        this.saveSession({ ...this.currentSession, is2FAEnabled: false });
       }
       return data;
     } catch (err: any) {
@@ -648,10 +739,11 @@ class AdminAuthService {
       });
       const data = await res.json();
       if (data.success && data.updatedAccount && this.currentSession) {
-        this.currentSession.username = data.updatedAccount.username;
-        this.currentSession.displayName = data.updatedAccount.displayName;
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
-        this.notify();
+        this.saveSession({
+          ...this.currentSession,
+          username: data.updatedAccount.username,
+          displayName: data.updatedAccount.displayName,
+        });
       }
       return data;
     } catch (err: any) {

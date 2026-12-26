@@ -15,6 +15,7 @@ import {
   computePRISMACounts,
 } from './literatureRepository';
 import { LiteratureAIService } from './literatureAIService';
+import { DuplicateDetectionService, sha256Hex } from './duplicateDetectionService';
 import type { LiteratureSearchFilters } from '../types/literatureCenter';
 
 export function registerLiteratureCenterRoutes(
@@ -152,12 +153,24 @@ export function registerLiteratureCenterRoutes(
       if (!req.body?.paper?.id || !req.body?.paper?.title) {
         return res.status(400).json({ success: false, error: 'Valid paper payload required.' });
       }
+      const p = req.body.paper;
+      const dupCheck = await DuplicateDetectionService.checkAndRegisterPaper({
+        ownerId: actor.uid,
+        canonicalPaperId: String(p.id),
+        title: String(p.title),
+        authors: p.authors,
+        year: p.year,
+        doi: p.doi,
+        pmid: p.pmid,
+        pmcid: p.pmcId || p.pmcid,
+        source: String(p.source || 'Literature Center'),
+      });
       const entry = LiteratureRepository.savePaperToLibrary(
         actor.uid,
-        req.body.paper,
+        p,
         Array.isArray(req.body.collectionIds) ? req.body.collectionIds : []
       );
-      res.json({ success: true, entry });
+      res.json({ success: true, entry, duplicate: dupCheck.duplicate });
     } catch (e) {
       handleErr(res, e);
     }
@@ -190,9 +203,29 @@ export function registerLiteratureCenterRoutes(
     try {
       const actor = await resolveActor(req);
       if (!actor.isAuthed) return res.status(401).json({ success: false, error: 'Sign in to upload personal PDFs.' });
-      const { fileName, base64Data, extractedText, pageCount } = req.body || {};
+      const { fileName, base64Data, extractedText, pageCount, allowNewVersion } = req.body || {};
       if (!fileName || !base64Data) {
         return res.status(400).json({ success: false, error: 'fileName and base64Data are required.' });
+      }
+      const rawB64 = String(base64Data).includes(',') ? String(base64Data).split(',')[1] : String(base64Data);
+      const buffer = Buffer.from(rawB64, 'base64');
+      const fileHash = sha256Hex(buffer);
+      const reg = await DuplicateDetectionService.registerFileAtomic({
+        ownerId: actor.uid,
+        sha256: fileHash,
+        originalFilename: String(fileName),
+        sizeBytes: buffer.length,
+        mimeType: 'application/pdf',
+        storagePath: `literature/${req.params.paperId}`,
+        sourceModule: 'Literature Center',
+        allowNewVersion: Boolean(allowNewVersion),
+      });
+      if (reg.duplicate.isDuplicate && !allowNewVersion) {
+        return res.status(409).json({
+          success: false,
+          duplicate: reg.duplicate,
+          error: reg.duplicate.message,
+        });
       }
       const entry = LiteratureRepository.saveUploadedPdf(
         actor.uid,
@@ -202,7 +235,7 @@ export function registerLiteratureCenterRoutes(
         String(extractedText || ''),
         typeof pageCount === 'number' ? pageCount : null
       );
-      res.json({ success: true, entry });
+      res.json({ success: true, entry, fileRegistry: reg.record, sha256: fileHash });
     } catch (e) {
       handleErr(res, e);
     }

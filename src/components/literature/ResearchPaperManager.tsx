@@ -49,7 +49,7 @@ import {
 import { researchService } from '../../services/researchService';
 import { CitationService } from '../../services/citationService';
 import { EvidenceClassificationBadge } from '../research-lab/EvidenceClassificationBadge';
-import { ResearchAIResponse } from '../../server/researchAIService';
+import type { ResearchAIResponse } from '../../server/researchAIService';
 
 type PaperManagerViewMode =
   | 'library'

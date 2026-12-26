@@ -38,7 +38,8 @@ import {
   DEFAULT_SYSTEM_SETTINGS,
 } from '../../services/systemControlService';
 import { ALL_3D_EQUIPMENT } from '../../data/equipment3dData';
-import { DbService } from '../../services/dbService';
+import { DbService, DbSeedProgress } from '../../services/dbService';
+import { AdminDatabaseResetCenter } from './AdminDatabaseResetCenter';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 
@@ -84,6 +85,7 @@ export const AdminSystemController: React.FC<AdminSystemControllerProps> = ({
 
   // Database operation states
   const [reseedLoading, setReseedLoading] = useState(false);
+  const [reseedProgress, setReseedProgress] = useState<DbSeedProgress | null>(null);
   const [importJsonText, setImportJsonText] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
 
@@ -170,18 +172,24 @@ export const AdminSystemController: React.FC<AdminSystemControllerProps> = ({
       notify('System configuration and database restored successfully.');
       if (onRefreshData) onRefreshData();
     } else {
-      alert('Invalid JSON format. Restore aborted.');
+      notify('Invalid JSON format. Restore aborted.');
     }
   };
 
   const handleTriggerReseed = async () => {
     setReseedLoading(true);
     try {
-      await DbService.seedAllContent();
+      const res = await DbService.seedAllContent((p) => setReseedProgress({ ...p }));
       if (onRefreshData) onRefreshData();
-      notify('Full clinical & academic compendial database re-seeded successfully.');
+      const synced = Object.values(res.results).filter((r) => r.status === 'synced').length;
+      const total = Object.keys(res.results).length;
+      notify(
+        synced === total
+          ? `Full database re-seed 100% complete (${synced}/${total} sections synced to Firestore & local cache).`
+          : `Database re-seed 100% complete (local cache restored; ${synced}/${total} synced to Firestore).`
+      );
     } catch (err: any) {
-      alert(`Re-seed failed: ${err.message}`);
+      notify(`Re-seed failed: ${err?.message || 'Unknown error'}`);
     } finally {
       setReseedLoading(false);
     }
@@ -1000,7 +1008,9 @@ export const AdminSystemController: React.FC<AdminSystemControllerProps> = ({
                   ) : (
                     <RefreshCw className="w-3.5 h-3.5" />
                   )}
-                  <span>{reseedLoading ? 'Reseeding...' : 'Reseed Content'}</span>
+                  <span>
+                    {reseedLoading ? `Reseeding ${reseedProgress?.overallPercent ?? 0}%` : 'Reseed All'}
+                  </span>
                 </button>
               </div>
 
@@ -1063,6 +1073,22 @@ export const AdminSystemController: React.FC<AdminSystemControllerProps> = ({
                   <span>Purge Cache</span>
                 </button>
               </div>
+            </div>
+
+            {/* Per-Section Independent Database Reset & Live Progress Center */}
+            <div className="pt-4 border-t border-slate-800 space-y-3">
+              <div>
+                <h4 className="text-sm font-bold text-white">
+                  Per-Section Database Reset & Live Progress
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  Reset or re-seed any individual section independently with live task percentages and transparent local vs. Firestore sync status.
+                </p>
+              </div>
+              <AdminDatabaseResetCenter
+                onRefreshData={onRefreshData}
+                onSetStatusMessage={onSetStatusMessage}
+              />
             </div>
           </div>
         </div>

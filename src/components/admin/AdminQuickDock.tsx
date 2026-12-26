@@ -37,6 +37,8 @@ export const AdminQuickDock: React.FC<AdminQuickDockProps> = ({
   const [settings, setSettings] = useState<SystemSettings>(systemControlService.getSettings());
   const [activeTab, setActiveTab] = useState<'quick' | '3d' | 'broadcast'>('quick');
   const [reseedLoading, setReseedLoading] = useState(false);
+  const [reseedPercent, setReseedPercent] = useState(0);
+  const [reseedStatus, setReseedStatus] = useState('');
   const { user, switchDemoRole } = useAuth();
 
   useEffect(() => {
@@ -78,11 +80,21 @@ export const AdminQuickDock: React.FC<AdminQuickDockProps> = ({
 
   const handleQuickReseed = async () => {
     setReseedLoading(true);
+    setReseedPercent(0);
+    setReseedStatus('Starting...');
     try {
-      await DbService.seedAllContent();
+      const res = await DbService.seedAllContent((p) => {
+        setReseedPercent(p.overallPercent);
+        setReseedStatus(p.currentSectionLabel);
+      });
+      setReseedPercent(100);
+      const synced = Object.values(res.results).filter((r) => r.status === 'synced').length;
+      setReseedStatus(
+        res.firebaseAuthActive ? `Done (${synced}/14 cloud)` : 'Done (local cache)'
+      );
       if (onRefreshData) onRefreshData();
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setReseedStatus(`Failed: ${e?.message || 'error'}`);
     } finally {
       setReseedLoading(false);
     }
@@ -349,29 +361,45 @@ export const AdminQuickDock: React.FC<AdminQuickDockProps> = ({
           )}
 
           {/* Bottom Fast Action Bar */}
-          <div className="p-2.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between gap-2">
-            <button
-              disabled={reseedLoading}
-              onClick={handleQuickReseed}
-              className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              {reseedLoading ? (
-                <div className="w-3 h-3 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
-              ) : (
-                <RefreshCw className="w-3 h-3" />
-              )}
-              <span>1-Click Reseed DB</span>
-            </button>
+          <div className="p-2.5 bg-slate-900/90 border-t border-slate-800 space-y-2">
+            {(reseedLoading || reseedStatus) && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-mono text-emerald-300">
+                  <span className="truncate">{reseedStatus}</span>
+                  <span className="font-bold tabular-nums">{reseedPercent}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 transition-all duration-150"
+                    style={{ width: `${reseedPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                disabled={reseedLoading}
+                onClick={handleQuickReseed}
+                className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+              >
+                {reseedLoading ? (
+                  <div className="w-3 h-3 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3 h-3" />
+                )}
+                <span>{reseedLoading ? `Reseeding ${reseedPercent}%` : '1-Click Reseed DB'}</span>
+              </button>
 
-            <button
-              onClick={() => {
-                systemControlService.resetToDefaults();
-              }}
-              className="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg text-[11px] font-semibold transition cursor-pointer"
-              title="Reset System Controls to Default"
-            >
-              Reset
-            </button>
+              <button
+                onClick={() => {
+                  systemControlService.resetToDefaults();
+                }}
+                className="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg text-[11px] font-semibold transition cursor-pointer"
+                title="Reset System Controls to Default"
+              >
+                Reset
+              </button>
+            </div>
           </div>
         </div>
       )}

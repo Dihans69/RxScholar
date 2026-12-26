@@ -26,7 +26,7 @@ interface AdminLoginViewProps {
 }
 
 export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, onExit }) => {
-  const [authMode, setAuthMode] = useState<'firebase' | 'express'>('firebase');
+  const [authMode, setAuthMode] = useState<'firebase' | 'express'>('express');
   const [usernameOrId, setUsernameOrId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,6 +37,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
   // Server-backed Pre-Login Verification State
   const [challengeId, setChallengeId] = useState('');
   const [challengeQuestion, setChallengeQuestion] = useState('Loading security challenge...');
+  const [challengeLoading, setChallengeLoading] = useState(false);
   const [challengeAnswer, setChallengeAnswer] = useState('');
   const [humanVerifiedCheckbox, setHumanVerifiedCheckbox] = useState(false);
 
@@ -58,12 +59,17 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
   const [bootstrapLoading, setBootstrapLoading] = useState(false);
 
   const loadNewChallenge = async () => {
+    setChallengeLoading(true);
     setChallengeAnswer('');
     const res = await adminAuthService.getPreVerifyChallenge();
     if (res.success && res.challengeId && res.question) {
       setChallengeId(res.challengeId);
       setChallengeQuestion(res.question);
+    } else {
+      setChallengeId('');
+      setChallengeQuestion('Security check unavailable — click New');
     }
+    setChallengeLoading(false);
   };
 
   useEffect(() => {
@@ -93,6 +99,12 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
       return null;
     }
 
+    if (!challengeId) {
+      setError('Security challenge expired or unavailable. Please solve the new challenge.');
+      await loadNewChallenge();
+      return null;
+    }
+
     const verifyRes = await adminAuthService.verifyPreAuthChallenge(
       challengeId,
       cleanAnswer,
@@ -110,11 +122,11 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
 
   const handleSubmitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!usernameOrId.trim() || !password.trim()) {
+    if (!usernameOrId.trim() || !password) {
       setError(
         authMode === 'firebase'
           ? 'Please provide your Firebase administrator email and password.'
-          : 'Please provide administrator identification and password.'
+          : 'Please provide administrator username or email and password.'
       );
       return;
     }
@@ -284,33 +296,33 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
             <button
               type="button"
               onClick={() => {
-                setAuthMode('firebase');
-                setError(null);
-              }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                authMode === 'firebase'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Firebase Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 setAuthMode('express');
                 setError(null);
                 setShowBootstrapPanel(false);
               }}
               className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 authMode === 'express'
-                  ? 'bg-slate-800 text-white shadow-sm'
+                  ? 'bg-rose-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Shield className="w-3.5 h-3.5" />
               <span>Express Console</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('firebase');
+                setError(null);
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                authMode === 'firebase'
+                  ? 'bg-slate-800 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5" />
+              <span>Firebase Admin</span>
             </button>
           </div>
         )}
@@ -319,8 +331,8 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
           <AlertOctagon className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             {authMode === 'firebase'
-              ? 'Verifies Firebase Auth ID token claims (admin / superAdmin), active adminProfiles status, and mandatory pre-login verification.'
-              : 'Authorized administrator access only. Pre-login identity verification and cryptographic auditing are strictly enforced.'}
+              ? 'Requires a Firebase Auth user with deployed admin/superAdmin custom claims and an active adminProfiles record. For built-in console credentials, use Express Console.'
+              : 'Authorized administrator access only. Sign in with your console username or email. Pre-login verification and session auditing are enforced.'}
           </p>
         </div>
 
@@ -370,7 +382,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
                     disabled={loading || lockoutRemaining > 0}
                     value={usernameOrId}
                     onChange={(e) => setUsernameOrId(e.target.value)}
-                    placeholder={authMode === 'firebase' ? 'admin@rxscholar.edu' : 'Enter administrator username'}
+                    placeholder={authMode === 'firebase' ? 'admin@rxscholar.edu' : 'Enter username or email'}
                     className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition-all disabled:opacity-50"
                   />
                 </div>
@@ -419,9 +431,10 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
                   <button
                     type="button"
                     onClick={loadNewChallenge}
-                    className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                    disabled={challengeLoading}
+                    className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
-                    <RefreshCw className="w-3 h-3" />
+                    <RefreshCw className={`w-3 h-3 ${challengeLoading ? 'animate-spin' : ''}`} />
                     <span>New</span>
                   </button>
                 </div>
@@ -455,7 +468,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({ onLoginSuccess, 
               <button
                 type="submit"
                 id="admin-login-submit-btn"
-                disabled={loading || lockoutRemaining > 0}
+                disabled={loading || challengeLoading || lockoutRemaining > 0}
                 className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-rose-950/40 transition-all focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (

@@ -6,7 +6,8 @@ import {defineConfig, Plugin} from 'vite';
 const firebaseAuthPatchPlugin = (): Plugin => ({
   name: 'firebase-auth-patch-plugin',
   enforce: 'pre',
-  transform(code: string) {
+  transform(code: string, id: string) {
+    if (!id.includes('firebase')) return null;
     if (code.includes('Pending promise was never set')) {
       return {
         code: code.replace(
@@ -32,6 +33,7 @@ export default defineConfig(() => {
     },
     build: {
       target: 'esnext',
+      minify: false,
       sourcemap: false,
       reportCompressedSize: false,
       chunkSizeWarningLimit: 3000,

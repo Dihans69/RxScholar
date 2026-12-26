@@ -24,9 +24,17 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAdminLoginSuccess?: (session: AdminSession) => void;
+  inline?: boolean;
+  adminOnly?: boolean;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLoginSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  onAdminLoginSuccess,
+  inline = false,
+  adminOnly = false,
+}) => {
   const { loginWithEmail, signupWithEmail, resetPassword, loginWithGoogle, switchDemoRole } = useAuth();
   const [isSignUp, setIsSignUp] = useState(false);
   const [isResetMode, setIsResetMode] = useState(false);
@@ -276,7 +284,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
         }
         if (adminRes.session) {
           onAdminLoginSuccess?.(adminRes.session);
-          onClose();
+          if (!inline) onClose();
           return;
         }
       }
@@ -298,6 +306,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
 
       // Real Firebase Email/Password Authentication
       await loginWithEmail(cleanIdentifier, password, verifiedToken);
+      const fbAdminSession = await adminAuthService.tryActivateFirebaseAdminSession();
+      if (fbAdminSession) {
+        onAdminLoginSuccess?.(fbAdminSession);
+        if (!inline) onClose();
+        return;
+      }
+
+      if (adminOnly) {
+        setError('This account does not have administrator access to the Admin Panel.');
+        await loadNewChallenge();
+        return;
+      }
+
       onClose();
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please verify your credentials.');
@@ -320,7 +341,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
       const res = await adminAuthService.verify2FA(adminTempToken, adminTotpCode.trim());
       if (res.success && res.session) {
         onAdminLoginSuccess?.(res.session);
-        onClose();
+        if (!inline) onClose();
       } else {
         setError(res.error || 'Invalid or expired 2FA code.');
       }
@@ -345,6 +366,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
 
     try {
       await loginWithGoogle();
+      const fbAdminSession = await adminAuthService.tryActivateFirebaseAdminSession();
+      if (fbAdminSession) {
+        onAdminLoginSuccess?.(fbAdminSession);
+        if (!inline) onClose();
+        return;
+      }
+
+      if (adminOnly) {
+        setError('This Google account does not have administrator access to the Admin Panel.');
+        await loadNewChallenge();
+        return;
+      }
+
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Google Sign-in was cancelled or blocked by browser popup settings.');
@@ -370,17 +404,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fade-in">
+    <div
+      className={
+        inline
+          ? 'min-h-[80vh] flex items-center justify-center p-4 animate-fade-in'
+          : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fade-in'
+      }
+    >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-800 to-teal-700 p-5 text-white relative">
           <button
             onClick={onClose}
             type="button"
-            aria-label="Close login modal"
-            className="absolute top-4 right-4 text-emerald-100 hover:text-white p-1 rounded-lg transition cursor-pointer"
+            aria-label={inline ? 'Return to portal' : 'Close login modal'}
+            className="absolute top-4 right-4 text-emerald-100 hover:text-white p-1 rounded-lg transition cursor-pointer flex items-center gap-1 text-xs font-medium"
           >
-            <X className="w-5 h-5" />
+            {inline ? (
+              <>
+                <ArrowLeft className="w-4 h-4" />
+                <span>Portal</span>
+              </>
+            ) : (
+              <X className="w-5 h-5" />
+            )}
           </button>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center font-serif text-xl font-black">
@@ -396,10 +443,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
                   ? signupVerificationStep === 'verify_code'
                     ? 'Verify Your Email'
                     : 'Create Verified Account'
-                  : 'Verified Portal Sign In'}
+                  : adminOnly
+                  ? 'Sign In to Admin Panel'
+                  : 'Sign In to RxScholar'}
               </h3>
               <p className="text-[11px] text-emerald-100">
-                Secure Firebase portal authentication for RxScholar members.
+                {adminOnly
+                  ? 'Enter your authorized email or ID and password to access the Admin Panel.'
+                  : 'Sign in with your email, username, or authorized ID and password.'}
               </p>
             </div>
           </div>
@@ -623,17 +674,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    {isSignUp ? 'Email Address *' : 'Email or Username *'}
+                    {isSignUp ? 'Email Address *' : 'Email or ID / Username *'}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       id="auth-identifier-input"
                       type={isSignUp ? 'email' : 'text'}
+                      autoComplete={isSignUp ? 'email' : 'username'}
                       required
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder={isSignUp ? 'name@university.edu' : 'Enter your email or username'}
+                      placeholder={isSignUp ? 'name@university.edu' : 'Enter your email, ID, or username'}
                       className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                     />
                   </div>
@@ -773,7 +825,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
                 <button
                   id="auth-submit-btn"
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || challengeLoading}
                   className="w-full py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/20 transition disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>
@@ -787,32 +839,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
                 </button>
               </form>
 
-              {/* Quick Academic Preview (Local Preview Mode — non-Firebase) */}
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-500" />
-                    Quick Academic Preview (Requires Verification)
-                  </span>
+              {/* Quick Academic Preview (Local Preview Mode — non-Firebase, hidden on Admin gate) */}
+              {!adminOnly && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-amber-500" />
+                      Quick Academic Preview (Requires Verification)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { r: 'student' as UserRole, label: 'Student', desc: 'B.Pharm' },
+                      { r: 'pharmacist' as UserRole, label: 'Pharmacist', desc: 'PharmD' },
+                      { r: 'faculty' as UserRole, label: 'Faculty', desc: 'Professor' },
+                    ].map((p) => (
+                      <button
+                        key={p.r}
+                        type="button"
+                        onClick={() => handleQuickPreview(p.r)}
+                        className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-800 dark:text-slate-200 hover:text-emerald-800 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-300 text-left transition cursor-pointer"
+                      >
+                        <div className="text-[11px] font-bold capitalize">{p.label}</div>
+                        <div className="text-[10px] text-slate-400">{p.desc}</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { r: 'student' as UserRole, label: 'Student', desc: 'B.Pharm' },
-                    { r: 'pharmacist' as UserRole, label: 'Pharmacist', desc: 'PharmD' },
-                    { r: 'faculty' as UserRole, label: 'Faculty', desc: 'Professor' },
-                  ].map((p) => (
-                    <button
-                      key={p.r}
-                      type="button"
-                      onClick={() => handleQuickPreview(p.r)}
-                      className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-800 dark:text-slate-200 hover:text-emerald-800 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-300 text-left transition cursor-pointer"
-                    >
-                      <div className="text-[11px] font-bold capitalize">{p.label}</div>
-                      <div className="text-[10px] text-slate-400">{p.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
 
               <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center">
@@ -849,17 +903,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
                 <span>Google Account</span>
               </button>
 
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => setIsSignUp(!isSignUp)}
-                  className="text-xs text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-semibold cursor-pointer"
-                >
-                  {isSignUp
-                    ? 'Already have an account? Sign In'
-                    : "Don't have an account yet? Create one"}
-                </button>
-              </div>
+              {!adminOnly && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    className="text-xs text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-semibold cursor-pointer"
+                  >
+                    {isSignUp
+                      ? 'Already have an account? Sign In'
+                      : "Don't have an account yet? Create one"}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

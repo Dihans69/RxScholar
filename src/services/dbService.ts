@@ -10,7 +10,7 @@ import {
   where,
   limit,
 } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { auth, db } from '../firebase/config';
 import { SpacedRepetitionService } from './spacedRepetitionService';
 import { OfflineCacheService } from './offlineCacheService';
 import {
@@ -147,6 +147,269 @@ async function withTimeout<T>(promise: Promise<T>, ms = 2500, fallback: T): Prom
   }
 })();
 
+export type DbSectionKey =
+  | 'notes'
+  | 'mcqs'
+  | 'drugs'
+  | 'compounds'
+  | 'medicines'
+  | 'news'
+  | 'research'
+  | 'qa'
+  | 'flashcards'
+  | 'notifications'
+  | 'moderation'
+  | 'tags'
+  | 'homepage_config'
+  | 'users_demo';
+
+export interface DbSectionMeta {
+  key: DbSectionKey;
+  label: string;
+  description: string;
+  category: 'Academic' | 'Clinical & Chemistry' | 'Research & Safety' | 'Community & Platform';
+  collections: string[];
+  localKeys: string[];
+  allowCloudDelete: boolean;
+  defaultItemCount: number;
+}
+
+export interface DbSectionResult {
+  key: DbSectionKey;
+  label: string;
+  status: 'pending' | 'running' | 'synced' | 'local_only' | 'partial' | 'error';
+  percent: number;
+  localResetCount: number;
+  firestoreDeleted: number;
+  firestoreWritten: number;
+  firestoreFailed: number;
+  totalItems: number;
+  message: string;
+}
+
+export interface DbSeedProgress {
+  running: boolean;
+  overallPercent: number;
+  completedUnits: number;
+  totalUnits: number;
+  currentSectionKey: DbSectionKey | null;
+  currentSectionLabel: string;
+  currentSectionPercent: number;
+  currentTask: string;
+  firebaseAuthActive: boolean;
+  elapsedMs: number;
+  results: Record<DbSectionKey, DbSectionResult>;
+}
+
+export interface DbResetOptions {
+  syncFirestore?: boolean;
+  clearExistingFirestore?: boolean;
+  onProgress?: (progress: DbSeedProgress) => void;
+}
+
+export interface DbSectionStat {
+  key: DbSectionKey;
+  localCount: number;
+  defaultCount: number;
+}
+
+const SECTION_DATA_BUILDERS: Record<DbSectionKey, () => Array<{ collection: string; id: string; data: any }>> = {
+  notes: () => INITIAL_NOTES.map((item) => ({ collection: 'notes', id: item.id, data: item })),
+  mcqs: () => INITIAL_MCQS.map((item) => ({ collection: 'mcqs', id: item.id, data: item })),
+  drugs: () => INITIAL_DRUGS.map((item) => ({ collection: 'drugs', id: item.id, data: item })),
+  compounds: () => INITIAL_COMPOUNDS.map((item) => ({ collection: 'compounds', id: item.id, data: item })),
+  medicines: () => INITIAL_MEDICINES.map((item) => ({ collection: 'medicines', id: item.id, data: item })),
+  news: () => INITIAL_NEWS.map((item) => ({ collection: 'news', id: item.id, data: item })),
+  research: () => INITIAL_RESEARCH.map((item) => ({ collection: 'research', id: item.id, data: item })),
+  qa: () => [
+    ...INITIAL_QUESTIONS.map((item) => ({ collection: 'questions', id: item.id, data: item })),
+    ...INITIAL_ANSWERS.map((item) => ({ collection: 'answers', id: item.id, data: item })),
+  ],
+  flashcards: () => [
+    ...INITIAL_FLASHCARD_DECKS.map((item) => ({ collection: 'flashcard_decks', id: item.id, data: item })),
+    ...INITIAL_FLASHCARDS.map((item) => ({ collection: 'flashcards', id: item.id, data: item })),
+  ],
+  notifications: () => [
+    ...INITIAL_NOTIFICATIONS.map((item) => ({ collection: 'notifications', id: item.id, data: item })),
+    ...INITIAL_STUDY_REMINDERS.map((item) => ({ collection: 'study_reminders', id: item.id, data: item })),
+  ],
+  moderation: () => [
+    ...INITIAL_SUBMISSIONS.map((item) => ({ collection: 'submissions', id: item.id, data: item })),
+    ...INITIAL_REPORTS.map((item) => ({ collection: 'reports', id: item.id, data: item })),
+  ],
+  tags: () => INITIAL_TAGS.map((item) => ({ collection: 'tags', id: item.id, data: item })),
+  homepage_config: () => [
+    { collection: 'homepage_config', id: INITIAL_HOMEPAGE_CONFIG.id, data: INITIAL_HOMEPAGE_CONFIG },
+  ],
+  users_demo: () => [
+    ...INITIAL_USERS.map((item) => ({ collection: 'users', id: (item as any).uid || (item as any).id, data: item })),
+    ...INITIAL_MCQ_ATTEMPTS.map((item) => ({ collection: 'mcq_attempts', id: item.id, data: item })),
+  ],
+};
+
+export const DB_SECTION_REGISTRY: DbSectionMeta[] = [
+  {
+    key: 'notes',
+    label: 'Lecture & Clinical Notes',
+    description: 'High-yield pharmacy syllabus notes across all 14 disciplines.',
+    category: 'Academic',
+    collections: ['notes'],
+    localKeys: ['notes'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_NOTES.length,
+  },
+  {
+    key: 'mcqs',
+    label: 'MCQs & Practice Tests',
+    description: 'Board-style GPAT, NIPER, and NAPLEX practice question bank.',
+    category: 'Academic',
+    collections: ['mcqs'],
+    localKeys: ['mcqs'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_MCQS.length,
+  },
+  {
+    key: 'flashcards',
+    label: 'Flashcards & Decks',
+    description: 'Spaced-repetition active recall decks and card items.',
+    category: 'Academic',
+    collections: ['flashcard_decks', 'flashcards'],
+    localKeys: ['flashcard_decks', 'flashcards'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_FLASHCARD_DECKS.length + INITIAL_FLASHCARDS.length,
+  },
+  {
+    key: 'qa',
+    label: 'Q&A Forum',
+    description: 'Student/faculty questions and verified answers.',
+    category: 'Academic',
+    collections: ['questions', 'answers'],
+    localKeys: ['questions', 'answers'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_QUESTIONS.length + INITIAL_ANSWERS.length,
+  },
+  {
+    key: 'drugs',
+    label: 'Drug Info Monographs',
+    description: 'Clinical monographs with MOA, dosing, PK, and ADRs.',
+    category: 'Clinical & Chemistry',
+    collections: ['drugs'],
+    localKeys: ['drugs'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_DRUGS.length,
+  },
+  {
+    key: 'compounds',
+    label: 'Chemical Compound DB',
+    description: 'APIs, excipients, SMILES, CAS numbers, and SAR properties.',
+    category: 'Clinical & Chemistry',
+    collections: ['compounds'],
+    localKeys: ['compounds'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_COMPOUNDS.length,
+  },
+  {
+    key: 'medicines',
+    label: 'Medicine Products DB',
+    description: 'Rx/OTC brand & generic product catalog and routes.',
+    category: 'Clinical & Chemistry',
+    collections: ['medicines'],
+    localKeys: ['medicines'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_MEDICINES.length,
+  },
+  {
+    key: 'news',
+    label: 'Pharma News & Alerts',
+    description: 'Industry updates, regulatory alerts, and drug approvals.',
+    category: 'Research & Safety',
+    collections: ['news'],
+    localKeys: ['news'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_NEWS.length,
+  },
+  {
+    key: 'research',
+    label: 'Literature & Research',
+    description: 'Curated pharmaceutical research papers and highlights.',
+    category: 'Research & Safety',
+    collections: ['research'],
+    localKeys: ['research'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_RESEARCH.length,
+  },
+  {
+    key: 'tags',
+    label: 'Subject Tags',
+    description: 'Taxonomy tags used across notes, MCQs, and search.',
+    category: 'Community & Platform',
+    collections: ['tags'],
+    localKeys: ['tags'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_TAGS.length,
+  },
+  {
+    key: 'homepage_config',
+    label: 'Homepage Configuration',
+    description: 'Default hero highlights, featured sections, and cards.',
+    category: 'Community & Platform',
+    collections: ['homepage_config'],
+    localKeys: ['homepage_config'],
+    allowCloudDelete: false,
+    defaultItemCount: 1,
+  },
+  {
+    key: 'notifications',
+    label: 'Notifications & Reminders',
+    description: 'System announcements and default study interval reminders.',
+    category: 'Community & Platform',
+    collections: ['notifications', 'study_reminders'],
+    localKeys: ['notifications', 'study_reminders'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_NOTIFICATIONS.length + INITIAL_STUDY_REMINDERS.length,
+  },
+  {
+    key: 'moderation',
+    label: 'Submissions & Reports',
+    description: 'Community contribution queue and moderation reports.',
+    category: 'Community & Platform',
+    collections: ['submissions', 'reports'],
+    localKeys: ['submissions', 'reports'],
+    allowCloudDelete: true,
+    defaultItemCount: INITIAL_SUBMISSIONS.length + INITIAL_REPORTS.length,
+  },
+  {
+    key: 'users_demo',
+    label: 'Demo Users & MCQ Attempts',
+    description: 'Preview scholar profiles and sample attempt logs (cloud delete locked by rules).',
+    category: 'Community & Platform',
+    collections: ['users', 'mcq_attempts'],
+    localKeys: ['users', 'mcq_attempts'],
+    allowCloudDelete: false,
+    defaultItemCount: INITIAL_USERS.length + INITIAL_MCQ_ATTEMPTS.length,
+  },
+];
+
+function sanitizeForFirestore(val: any): any {
+  if (val === undefined) return null;
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map((item) => sanitizeForFirestore(item));
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (v !== undefined) {
+      out[k] = sanitizeForFirestore(v);
+    }
+  }
+  return out;
+}
+
+async function runWithTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+  ]);
+}
+
 export class DbService {
   private static seeded = false;
 
@@ -170,37 +433,345 @@ export class DbService {
     return this.initializeDatabase();
   }
 
-  static async seedAllContent(): Promise<void> {
-    try {
-      const seedBatch = async (items: { id: string; [k: string]: any }[], colName: string) => {
-        const promises = items.map((item) => setDoc(doc(db, colName, item.id || (item as any).uid), item).catch(() => {}));
-        await Promise.all(promises);
+  static getSectionStats(): DbSectionStat[] {
+    return DB_SECTION_REGISTRY.map((meta) => {
+      let localCount = 0;
+      for (const lk of meta.localKeys) {
+        try {
+          const raw = localStorage.getItem(LOCAL_STORAGE_PREFIX + lk);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          localCount += Array.isArray(parsed) ? parsed.length : 1;
+        } catch {
+          // ignore corrupted storage entry
+        }
+      }
+      return {
+        key: meta.key,
+        localCount,
+        defaultCount: meta.defaultItemCount,
       };
+    });
+  }
 
-      await Promise.allSettled([
-        seedBatch(INITIAL_NOTES, 'notes'),
-        seedBatch(INITIAL_MCQS, 'mcqs'),
-        seedBatch(INITIAL_DRUGS, 'drugs'),
-        seedBatch(INITIAL_NEWS, 'news'),
-        seedBatch(INITIAL_RESEARCH, 'research'),
-        seedBatch(INITIAL_QUESTIONS, 'questions'),
-        seedBatch(INITIAL_ANSWERS, 'answers'),
-        seedBatch(INITIAL_NOTIFICATIONS, 'notifications'),
-        seedBatch(INITIAL_REPORTS, 'reports'),
-        seedBatch(INITIAL_MCQ_ATTEMPTS, 'mcq_attempts'),
-        seedBatch(INITIAL_USERS as any, 'users'),
-        seedBatch(INITIAL_SUBMISSIONS, 'submissions'),
-        seedBatch(INITIAL_TAGS, 'tags'),
-        seedBatch(INITIAL_FLASHCARDS, 'flashcards'),
-        seedBatch(INITIAL_STUDY_REMINDERS, 'study_reminders'),
-        seedBatch(INITIAL_COMPOUNDS, 'compounds'),
-        seedBatch(INITIAL_MEDICINES, 'medicines'),
-        setDoc(doc(db, 'homepage_config', INITIAL_HOMEPAGE_CONFIG.id), INITIAL_HOMEPAGE_CONFIG).catch(() => {}),
-      ]);
-      console.log('Successfully seeded all collections in Firestore!');
-    } catch (e) {
-      console.warn('Could not seed Firestore directly (running with local data cache):', e);
+  private static resetLocalSection(key: DbSectionKey): number {
+    switch (key) {
+      case 'notes':
+        setLocal('notes', INITIAL_NOTES);
+        try { localStorage.removeItem('rxscholar_offline_notes'); } catch {}
+        return INITIAL_NOTES.length;
+      case 'mcqs':
+        setLocal('mcqs', INITIAL_MCQS);
+        try { localStorage.removeItem('rxscholar_offline_mcqs'); } catch {}
+        return INITIAL_MCQS.length;
+      case 'drugs':
+        setLocal('drugs', INITIAL_DRUGS);
+        try { localStorage.removeItem('rxscholar_offline_drugs'); } catch {}
+        return INITIAL_DRUGS.length;
+      case 'compounds':
+        setLocal('compounds', INITIAL_COMPOUNDS);
+        try { localStorage.removeItem('rxscholar_offline_compounds'); } catch {}
+        return INITIAL_COMPOUNDS.length;
+      case 'medicines':
+        setLocal('medicines', INITIAL_MEDICINES);
+        return INITIAL_MEDICINES.length;
+      case 'news':
+        setLocal('news', INITIAL_NEWS);
+        try { localStorage.removeItem('rxscholar_offline_news'); } catch {}
+        return INITIAL_NEWS.length;
+      case 'research':
+        setLocal('research', INITIAL_RESEARCH);
+        return INITIAL_RESEARCH.length;
+      case 'qa':
+        setLocal('questions', INITIAL_QUESTIONS);
+        setLocal('answers', INITIAL_ANSWERS);
+        return INITIAL_QUESTIONS.length + INITIAL_ANSWERS.length;
+      case 'flashcards':
+        setLocal('flashcard_decks', INITIAL_FLASHCARD_DECKS);
+        setLocal('flashcards', INITIAL_FLASHCARDS);
+        return INITIAL_FLASHCARD_DECKS.length + INITIAL_FLASHCARDS.length;
+      case 'notifications':
+        setLocal('notifications', INITIAL_NOTIFICATIONS);
+        setLocal('study_reminders', INITIAL_STUDY_REMINDERS);
+        return INITIAL_NOTIFICATIONS.length + INITIAL_STUDY_REMINDERS.length;
+      case 'moderation':
+        setLocal('submissions', INITIAL_SUBMISSIONS);
+        setLocal('reports', INITIAL_REPORTS);
+        return INITIAL_SUBMISSIONS.length + INITIAL_REPORTS.length;
+      case 'tags':
+        setLocal('tags', INITIAL_TAGS);
+        return INITIAL_TAGS.length;
+      case 'homepage_config':
+        setLocal('homepage_config', INITIAL_HOMEPAGE_CONFIG);
+        return 1;
+      case 'users_demo':
+        setLocal('users', INITIAL_USERS);
+        setLocal('mcq_attempts', INITIAL_MCQ_ATTEMPTS);
+        return INITIAL_USERS.length + INITIAL_MCQ_ATTEMPTS.length;
     }
+  }
+
+  static async resetSection(
+    sectionKey: DbSectionKey,
+    options: DbResetOptions = {}
+  ): Promise<DbSeedProgress> {
+    return this.resetAndReseedSections([sectionKey], options);
+  }
+
+  static async resetAndReseedSections(
+    sectionKeys: DbSectionKey[],
+    options: DbResetOptions = {}
+  ): Promise<DbSeedProgress> {
+    const startMs = Date.now();
+    const {
+      syncFirestore = true,
+      clearExistingFirestore = false,
+      onProgress,
+    } = options;
+
+    const selectedMetas = DB_SECTION_REGISTRY.filter((m) => sectionKeys.includes(m.key));
+    const hasFirebaseUser = Boolean(auth.currentUser);
+    const shouldTryCloud = syncFirestore && hasFirebaseUser;
+
+    // Build initial result map for all selected sections
+    const results = {} as Record<DbSectionKey, DbSectionResult>;
+    let totalUnits = 0;
+
+    for (const meta of selectedMetas) {
+      const items = SECTION_DATA_BUILDERS[meta.key]();
+      // 1 local reset unit + (clear step if requested) + item write units if syncing cloud
+      const units = 1 + (shouldTryCloud ? items.length + (clearExistingFirestore && meta.allowCloudDelete ? 1 : 0) : 0);
+      totalUnits += Math.max(1, units);
+      results[meta.key] = {
+        key: meta.key,
+        label: meta.label,
+        status: 'pending',
+        percent: 0,
+        localResetCount: 0,
+        firestoreDeleted: 0,
+        firestoreWritten: 0,
+        firestoreFailed: 0,
+        totalItems: items.length,
+        message: 'Queued',
+      };
+    }
+
+    let completedUnits = 0;
+
+    const emit = (
+      currentSectionKey: DbSectionKey | null,
+      currentSectionLabel: string,
+      currentSectionPercent: number,
+      currentTask: string,
+      running = true
+    ) => {
+      if (!onProgress) return;
+      const overallPercent = totalUnits === 0 ? 100 : Math.min(100, Math.round((completedUnits / totalUnits) * 100));
+      onProgress({
+        running,
+        overallPercent: running ? overallPercent : 100,
+        completedUnits,
+        totalUnits,
+        currentSectionKey,
+        currentSectionLabel,
+        currentSectionPercent: Math.min(100, Math.round(currentSectionPercent)),
+        currentTask,
+        firebaseAuthActive: hasFirebaseUser,
+        elapsedMs: Date.now() - startMs,
+        results: { ...results },
+      });
+    };
+
+    emit(null, 'Initializing', 0, `Preparing ${selectedMetas.length} database section(s)...`);
+
+    let cloudBlockedReason: string | null = null;
+
+    for (const meta of selectedMetas) {
+      const sec = results[meta.key];
+      const items = SECTION_DATA_BUILDERS[meta.key]();
+      const secTotalUnits =
+        1 + (shouldTryCloud ? items.length + (clearExistingFirestore && meta.allowCloudDelete ? 1 : 0) : 0);
+      let secDoneUnits = 0;
+
+      sec.status = 'running';
+      sec.message = 'Resetting local repository...';
+      emit(meta.key, meta.label, 0, `Resetting local cache for ${meta.label}...`);
+
+      // Step 1: Always reset localStorage deterministically (never silently fails)
+      sec.localResetCount = this.resetLocalSection(meta.key);
+      secDoneUnits += 1;
+      completedUnits += 1;
+
+      if (!syncFirestore) {
+        sec.status = 'local_only';
+        sec.percent = 100;
+        sec.message = `Local reset complete (${sec.localResetCount} records). Cloud sync turned off.`;
+        emit(meta.key, meta.label, 100, `${meta.label}: local reset done.`);
+        continue;
+      }
+
+      if (!hasFirebaseUser) {
+        sec.status = 'local_only';
+        sec.percent = 100;
+        sec.message = `Local reset complete (${sec.localResetCount} records). Sign in with Firebase Admin to sync Firestore.`;
+        emit(meta.key, meta.label, 100, `${meta.label}: local reset done (no Firebase Auth session).`);
+        continue;
+      }
+
+      if (cloudBlockedReason) {
+        sec.firestoreFailed = items.length;
+        secDoneUnits += items.length + (clearExistingFirestore && meta.allowCloudDelete ? 1 : 0);
+        completedUnits += items.length + (clearExistingFirestore && meta.allowCloudDelete ? 1 : 0);
+        sec.status = 'local_only';
+        sec.percent = 100;
+        sec.message = `Local reset complete (${sec.localResetCount}). Cloud skipped: ${cloudBlockedReason}`;
+        emit(meta.key, meta.label, 100, `${meta.label}: local reset done (cloud stopped).`);
+        continue;
+      }
+
+      // Step 2: Optional clean delete of existing Firestore documents for this section
+      if (clearExistingFirestore && meta.allowCloudDelete) {
+        emit(
+          meta.key,
+          meta.label,
+          (secDoneUnits / secTotalUnits) * 100,
+          `Clearing stale Firestore docs in ${meta.label}...`
+        );
+        for (const colName of meta.collections) {
+          try {
+            const snap = await runWithTimeout(getDocs(query(collection(db, colName), limit(250))), 5000);
+            for (const d of snap.docs) {
+              try {
+                await runWithTimeout(deleteDoc(doc(db, colName, d.id)), 4000);
+                sec.firestoreDeleted += 1;
+              } catch (delErr: any) {
+                const code = delErr?.code || '';
+                if (code === 'permission-denied' || code === 'resource-exhausted') {
+                  cloudBlockedReason =
+                    code === 'resource-exhausted'
+                      ? 'Firestore daily quota exceeded'
+                      : 'Firestore permission denied (Firebase Admin custom claim required)';
+                  break;
+                }
+              }
+            }
+          } catch (listErr: any) {
+            const code = listErr?.code || '';
+            if (code === 'permission-denied' || code === 'resource-exhausted') {
+              cloudBlockedReason =
+                code === 'resource-exhausted'
+                  ? 'Firestore daily quota exceeded'
+                  : 'Firestore permission denied (Firebase Admin custom claim required)';
+            }
+          }
+          if (cloudBlockedReason) break;
+        }
+        secDoneUnits += 1;
+        completedUnits += 1;
+      }
+
+      // Step 3: Write sanitized records in small chunks of 4 for live percentage updates
+      const CHUNK_SIZE = 4;
+      let firstError = cloudBlockedReason || '';
+      if (!cloudBlockedReason) {
+        for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+          const chunk = items.slice(i, i + CHUNK_SIZE);
+          await Promise.all(
+            chunk.map(async (entry) => {
+              if (!entry.id) {
+                sec.firestoreFailed += 1;
+                return;
+              }
+              try {
+                const cleanDoc = sanitizeForFirestore(entry.data);
+                await runWithTimeout(setDoc(doc(db, entry.collection, String(entry.id)), cleanDoc), 5000);
+                sec.firestoreWritten += 1;
+              } catch (err: any) {
+                sec.firestoreFailed += 1;
+                const code = err?.code || '';
+                if (!firstError) {
+                  firstError =
+                    code === 'permission-denied'
+                      ? 'Firestore permission denied (Firebase Admin custom claim required)'
+                      : code === 'resource-exhausted'
+                      ? 'Firestore daily quota exceeded'
+                      : err?.message || 'Write failed';
+                }
+                if (code === 'permission-denied' || code === 'resource-exhausted') {
+                  cloudBlockedReason = firstError;
+                }
+              }
+            })
+          );
+
+          secDoneUnits += chunk.length;
+          completedUnits += chunk.length;
+          const pct = Math.min(100, Math.round((secDoneUnits / secTotalUnits) * 100));
+          sec.percent = pct;
+          emit(
+            meta.key,
+            meta.label,
+            pct,
+            `Syncing ${meta.label}: ${Math.min(i + chunk.length, items.length)} / ${items.length} records (${pct}%)`
+          );
+
+          if (cloudBlockedReason) {
+            const remaining = items.length - (i + chunk.length);
+            if (remaining > 0) {
+              sec.firestoreFailed += remaining;
+              secDoneUnits += remaining;
+              completedUnits += remaining;
+            }
+            break;
+          }
+        }
+      } else {
+        sec.firestoreFailed = items.length;
+        secDoneUnits += items.length;
+        completedUnits += items.length;
+      }
+
+      sec.percent = 100;
+      if (sec.firestoreFailed === 0 && sec.firestoreWritten === items.length) {
+        sec.status = 'synced';
+        sec.message = `Synced ${sec.firestoreWritten}/${items.length} to Firestore + local cache reset.`;
+      } else if (sec.firestoreWritten > 0) {
+        sec.status = 'partial';
+        sec.message = `Local reset (${sec.localResetCount}). Cloud: ${sec.firestoreWritten} written, ${sec.firestoreFailed} failed (${firstError}).`;
+      } else {
+        sec.status = cloudBlockedReason?.includes('permission') ? 'local_only' : 'error';
+        sec.message = `Local reset (${sec.localResetCount}). Cloud failed: ${firstError || 'unknown error'}.`;
+      }
+      emit(meta.key, meta.label, 100, `${meta.label}: ${sec.message}`);
+    }
+
+    const finalProgress: DbSeedProgress = {
+      running: false,
+      overallPercent: 100,
+      completedUnits: totalUnits,
+      totalUnits,
+      currentSectionKey: null,
+      currentSectionLabel: 'Completed',
+      currentSectionPercent: 100,
+      currentTask: `Finished processing ${selectedMetas.length} database section(s).`,
+      firebaseAuthActive: hasFirebaseUser,
+      elapsedMs: Date.now() - startMs,
+      results: { ...results },
+    };
+
+    if (onProgress) onProgress(finalProgress);
+    return finalProgress;
+  }
+
+  static async seedAllContent(onProgress?: (progress: DbSeedProgress) => void): Promise<DbSeedProgress> {
+    return this.resetAndReseedSections(
+      DB_SECTION_REGISTRY.map((s) => s.key),
+      {
+        syncFirestore: true,
+        clearExistingFirestore: false,
+        onProgress,
+      }
+    );
   }
 
   // --- CATEGORIES ---

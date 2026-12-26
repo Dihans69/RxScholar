@@ -100,7 +100,11 @@ export type AdminPermissionKey =
   | 'managePharmaNewsSettings'
   | 'manageLiteratureProviders'
   | 'manageLiteratureSettings'
-  | 'reviewLiteratureDuplicates';
+  | 'reviewLiteratureDuplicates'
+  | 'manageDiscoveryAI'
+  | 'manageDiscoveryProviders'
+  | 'manageDataIntegrity'
+  | 'reviewDuplicateRecords';
 
 export type AdminPermissionsMap = Record<AdminPermissionKey, boolean>;
 
@@ -282,6 +286,10 @@ export const DEFAULT_SUPER_ADMIN_PERMISSIONS: AdminPermissionsMap = {
   manageLiteratureProviders: true,
   manageLiteratureSettings: true,
   reviewLiteratureDuplicates: true,
+  manageDiscoveryAI: true,
+  manageDiscoveryProviders: true,
+  manageDataIntegrity: true,
+  reviewDuplicateRecords: true,
 };
 
 export const DEFAULT_ADMIN_PERMISSIONS: AdminPermissionsMap = {
@@ -372,6 +380,10 @@ export const DEFAULT_ADMIN_PERMISSIONS: AdminPermissionsMap = {
   manageLiteratureProviders: false,
   manageLiteratureSettings: false,
   reviewLiteratureDuplicates: true,
+  manageDiscoveryAI: false,
+  manageDiscoveryProviders: false,
+  manageDataIntegrity: false,
+  reviewDuplicateRecords: true,
 };
 
 export interface AdminCustomClaims {

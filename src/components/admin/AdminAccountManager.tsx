@@ -121,6 +121,10 @@ const PERMISSION_LABELS: Record<AdminPermissionKey, string> = {
   manageLiteratureProviders: 'Manage Literature Database Providers & APIs',
   manageLiteratureSettings: 'Manage Literature Center Quotas & Settings',
   reviewLiteratureDuplicates: 'Review Literature Duplicate Matches',
+  manageDiscoveryAI: 'Manage Discovery AI Workspaces, Quotas & Agent Settings',
+  manageDiscoveryProviders: 'Configure & Test Discovery AI External Compute Workers',
+  manageDataIntegrity: 'Manage Global Duplicate Detection Policies & Reversible Merges',
+  reviewDuplicateRecords: 'Review & Resolve Duplicate File, Paper & Compound Matches',
 };
 
 export const AdminAccountManager: React.FC<AdminAccountManagerProps> = ({ currentSession }) => {

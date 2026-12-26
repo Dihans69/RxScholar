@@ -21,9 +21,23 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useMasterConfig } from '../../context/MasterConfigContext';
 import { AdminSession, UserRole } from '../../types';
 import { adminAuthService } from '../../services/adminAuthService';
 import { AdSlotRenderer } from '../ads/AdSlotRenderer';
+
+const isSafeLogoUrl = (url?: string): boolean => {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
 
 interface SidebarProps {
   activeTab: string;
@@ -40,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { user, bookmarks, switchDemoRole } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const { config: masterConfig, getFeatureByTab } = useMasterConfig();
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(adminAuthService.getSession());
 
@@ -92,10 +107,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const researchIndustryLinks = [
+    { id: 'discovery-ai', label: 'Discovery AI', icon: '🧬', badge: 'AI LAB' },
     { id: '3d-equipment-lab', label: 'Pharmaceutical Equipment Lab', icon: '🧊', badge: '3D LAB' },
     { id: 'research-academy', label: 'Research Academy', icon: '🎓', badge: 'Roadmap' },
     { id: 'research-lab', label: 'Research Lab', icon: '🔬', badge: 'Research' },
-    { id: 'drug-lab', label: 'Drug Lab', icon: '🧬', badge: 'Discovery' },
+    { id: 'drug-lab', label: 'Drug Lab', icon: '💊', badge: 'Discovery' },
     { id: 'pharmacovigilance', label: 'Pharmacovigilance Center', icon: '🛡️', badge: 'Safety/ADR' },
     { id: 'industrial-pharmacy', label: 'Industrial Pharmacy', icon: '🏭', badge: 'GMP / QA' },
     { id: 'pharma-lab', label: 'Pharma Lab & SST', icon: '⚙️', badge: 'Instruments' },
@@ -108,6 +124,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'companies', label: 'Pharma Company DB', icon: '🏢', badge: 'Profiles' },
     { id: 'events', label: 'Conferences & Events', icon: '📅', badge: 'CPD' },
   ];
+
+  const applyNavOverrides = <T extends { id: string; label: string; icon: string; badge?: string }>(items: T[]): T[] => {
+    const navByTab = new Map(
+      masterConfig.navigation
+        .filter((n) => n.location === 'sidebar')
+        .map((n) => [n.destinationTab, n])
+    );
+    return items
+      .filter((item) => {
+        const nav = navByTab.get(item.id);
+        if (nav && (!nav.enabled || !nav.visible)) return false;
+        const feat = getFeatureByTab(item.id);
+        if (feat && (!feat.enabled || !feat.visible)) return false;
+        return true;
+      })
+      .map((item) => {
+        const nav = navByTab.get(item.id);
+        const feat = getFeatureByTab(item.id);
+        return {
+          ...item,
+          label: nav?.label || item.label,
+          icon: nav?.icon || item.icon,
+          badge: feat?.maintenanceMode ? 'Maint' : nav?.badge ?? item.badge,
+        };
+      });
+  };
+
+  const visibleLearningLinks = applyNavOverrides(learningLinks);
+  const visibleDiscoverLinks = applyNavOverrides(discoverLinks);
+  const visibleResearchLinks = applyNavOverrides(researchIndustryLinks);
+  const visibleCareerLinks = applyNavOverrides(careerNetworkLinks);
+
+  const customSidebarLinks = masterConfig.navigation
+    .filter(
+      (n) =>
+        n.location === 'sidebar' &&
+        n.enabled &&
+        n.visible &&
+        n.destinationTab.startsWith('custom-page:')
+    )
+    .sort((a, b) => a.order - b.order);
 
   const accountLinks: Array<{ id: string; label: string; icon: string; count?: number; badge?: string; badgeColor?: string }> = [
     ...(adminSession
@@ -125,15 +182,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => handleNav('home')}
           className="flex items-center gap-3 text-left group focus:outline-hidden"
         >
-          <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-base text-white shadow-md shadow-blue-600/30 group-hover:bg-blue-500 transition">
-            Rx
-          </div>
+          {isSafeLogoUrl(masterConfig.branding.logoLightUrl) ? (
+            <img
+              src={masterConfig.branding.logoLightUrl}
+              alt={masterConfig.appIdentity.appDisplayName}
+              className="w-9 h-9 rounded-lg object-contain bg-slate-900 border border-slate-700"
+            />
+          ) : (
+            <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-base text-white shadow-md shadow-blue-600/30 group-hover:bg-blue-500 transition">
+              {masterConfig.branding.logoText || 'Rx'}
+            </div>
+          )}
           <div>
             <span className="text-lg font-bold tracking-tight text-white flex items-center gap-1">
-              RxScholar
+              {masterConfig.appIdentity.appDisplayName || 'RxScholar'}
             </span>
-            <span className="block text-[10px] text-slate-400 font-medium tracking-wide">
-              High-Yield Pharmacy
+            <span className="block text-[10px] text-slate-400 font-medium tracking-wide truncate max-w-[140px]">
+              {masterConfig.appIdentity.tagline || 'High-Yield Pharmacy'}
             </span>
           </div>
         </button>
@@ -157,7 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Learning
           </div>
           <div className="space-y-1">
-            {learningLinks.map((item) => {
+            {visibleLearningLinks.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -186,7 +251,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Discover & Chemistry
           </div>
           <div className="space-y-1">
-            {discoverLinks.map((item) => {
+            {visibleDiscoverLinks.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -220,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Research & Industry
           </div>
           <div className="space-y-1">
-            {researchIndustryLinks.map((item) => {
+            {visibleResearchLinks.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -254,7 +319,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Careers & Events
           </div>
           <div className="space-y-1">
-            {careerNetworkLinks.map((item) => {
+            {visibleCareerLinks.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -281,6 +346,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
         </div>
+
+        {/* Custom Published Pages from Master Page Builder */}
+        {customSidebarLinks.length > 0 && (
+          <div>
+            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-3">
+              Resources
+            </div>
+            <div className="space-y-1">
+              {customSidebarLinks.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => handleNav(item.destinationTab)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm">{item.icon || '📄'}</span>
+                    <span>{item.label}</span>
+                  </div>
+                  {item.badge && (
+                    <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-400/20">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Account & Management Group */}
         <div>

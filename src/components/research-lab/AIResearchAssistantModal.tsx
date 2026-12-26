@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { researchService } from '../../services/researchService';
 import { EvidenceClassificationBadge } from './EvidenceClassificationBadge';
-import { ResearchAIResponse } from '../../server/researchAIService';
+import type { ResearchAIResponse } from '../../server/researchAIService';
 
 interface AIResearchAssistantModalProps {
   isOpen: boolean;
